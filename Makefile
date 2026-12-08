@@ -1,0 +1,22 @@
+# Python is used only for portable development checks, never by the kernel.
+PYTHON ?= python
+ifeq ($(OS),Windows_NT)
+export CGO_ENABLED := 1
+endif
+
+.PHONY: fmt vet lint test cover fuzz-short check
+fmt:
+	$(PYTHON) tools/check.py fmt
+vet:
+	go vet ./...
+lint:
+	golangci-lint run
+	staticcheck ./...
+test:
+	go test ./... -race -count=1
+cover:
+	$(PYTHON) tools/check.py cover
+fuzz-short:
+	$(PYTHON) tools/check.py fuzz-short
+check: fmt vet lint test cover fuzz-short
+	go build ./...
