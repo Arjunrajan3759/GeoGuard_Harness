@@ -177,3 +177,34 @@ Validation:
 - All new Go files are below 300 lines. Formatting and diff whitespace checks passed. Package imports inspected: standard library and kernel packages only; gonum remains test-only.
 
 No dependencies, earlier implementation, fixtures, or tolerances changed. Synthetic rig/noise helpers are test-only; no Phase 8 simulation package was implemented. No Phase 6 safety/preset/backend behavior, dispatcher, CLI, or other later-phase features added. No remaining Phase 5 gate failures. The user will commit and push manually.
+
+## Phase 6 ? Safety, Presets & Backend Adapter (2026-12-09)
+
+Re-read AGENTS.md, PHASES.md, TESTS.md, SPECS.md, and ARCH.md, including the exact Phase 6 gate. Confirmed clean main at Phase 5 commit b70ffd1 and reran earlier gates successfully. Stayed on main; no commit or push performed.
+
+Implemented immutable safety.Workspace with explicit finite/increasing inclusive meter bounds in robot_base, table clearance through minimum Z, per-axis violation diagnostics, frame mismatch errors, and OffsetAndValidate applying base-Z offset before containment checks. There is no tolerance expansion or rounding in the kernel. Failed offsets return an invalid zero point; non-finite/overflowing offsets are rejected.
+
+Implemented immutable presets.Registry copied from config rotations, deterministic sorted names, unknown-name errors listing choices, and finite-radian base-Z yaw composition Rz(yaw)*preset. No orientation data is hardcoded. Verified the documented axes: top_down_grasp tool +Z -> base -Z, side_grasp_front roll 90 degrees tool +Z -> base -Y. Non-finite yaw, empty maps, and blank names fail.
+
+Implemented backend.Export and immutable BackendCommand with explicit typed QuatOrder, exact WXYZ/XYZW component permutation, final position rounding to 4 decimal places, quaternion rounding to 6, canonical output zero signs, and robot-format JSON echoing the order. Raw and rounded positions both undergo workspace checks; post-rounding checks prevent crossing arbitrary configured bounds. Export returns nil on every failure. Invalid zero commands cannot serialize. Large finite positions do not overflow solely due to multiplication by the decimal rounding scale. No hardware action or driver exists.
+
+Tests written first/alongside implementation:
+
+- All eight workspace corners and every exact min/max face pass. Points 1e-6 m beyond every axis/side are rejected with axis and excess_m diagnostics. Wrong frames, invalid bounds, zero workspace, and non-finite/overflowing offsets are rejected.
+- Table/offset ordering: a below-table point raised into the workspace passes; crossing the minimum Z or ceiling after offset fails; exact table-clearance height passes.
+- Presets are loaded from the checked-in config, with defensive map/name copies. Top-down/side axes match their documented directions to 1e-9; positive/negative/full-turn/large finite yaw acts about base +Z, with top-down tool axis unchanged and heading rotated correctly. Unknown-name errors list sorted valid choices.
+- Backend output honors both explicit component orders and echoes each wire label. A test-only robot parser configured for the opposite order recovers a different orientation; the correct parser recovers the original within 1e-6. An exactly representable nonsymmetric unit quaternion isolates ordering from quantization. Arbitrary-rotation rounding is tested separately; order permutation is exact on wire components.
+- Position input with seventh-decimal differences and arbitrary quaternion input remain unchanged in the kernel; only backend output is rounded. Getter copies cannot mutate the command; negative zero does not leak into output.
+- 1,000 seeded positions outside different axis/side bounds were all rejected with nil BackendCommand. Existing tools.Rejected[backend.BackendCommand] never carries a command. Invalid order/frame/workspace also yields nil command.
+- Post-rounding crossing of a non-decimal-aligned bound is rejected; an already-unsafe target cannot be rescued by rounding. Large finite values can be exported without numeric overflow from decimal scaling.
+- Integration through loaded demo settings, base-Z offset, named preset/yaw, and backend export succeeds; typed success retains its command and both orders export all exact workspace corners.
+
+Validation:
+
+- `make check`: exit 0, covering every Phase 0?6 gate, gofmt, vet, golangci-lint (0 issues), standalone staticcheck, fresh race tests, coverage enforcement, config fuzz smoke test, and build.
+- `go test -tags debug ./... -race -count=1`: exit 0; `golangci-lint run --build-tags debug`: 0 issues.
+- Statement coverage: safety 100.0%, presets 95.7%, backend 94.3% (non-kernel), overall 98.0%. All kernel packages meet >=95%, and overall exceeds 90%. Earlier coverage: camera 97.1%, config 96.1%, frames 98.3%, gates 100.0%, geom 99.7%, triangulate 96.7%, other support packages 100.0%.
+- Runtime imports inspected: standard library and existing kernel packages only. All new Go files remain below 300 lines; formatting and diff whitespace checks passed.
+- One narrow revive naming annotation preserves the specification-mandated BackendCommand name on its declaration; no security linter or package-wide rule was disabled.
+
+No dependencies, earlier implementation, calibration fixtures, or tolerances changed. No Phase 7 dispatcher/schema/server/audit or command-building flow added. Backend commands are data only, and triangulation gate approval remains a separate prerequisite for the future tool layer. No remaining Phase 6 gate failures. The user will commit and push manually.
