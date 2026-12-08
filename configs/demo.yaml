@@ -1,0 +1,32 @@
+# DEMO ONLY: synthetic calibration, never real robot calibration.
+# Generated: go run tools/gen_demo/main.go
+frames:
+  - target: robot_base
+    source: head_optical
+    translation_m: [0.5, 0, 1.4099999999999999]
+    quaternion: {order: WXYZ, values: [0, 1, 0, 0]}
+  - target: robot_base
+    source: side_optical
+    translation_m: [0.5, -1, 0.40999999999999998]
+    quaternion: {order: WXYZ, values: [0.70710678118654757, -0.70710678118654746, 0, 0]}
+cameras:
+  - id: head_cam
+    frame_id: head_optical
+    intrinsics: {width_px: 640, height_px: 480, fx_px: 500, fy_px: 500, cx_px: 320, cy_px: 240}
+  - id: side_cam
+    frame_id: side_optical
+    intrinsics: {width_px: 640, height_px: 480, fx_px: 500, fy_px: 500, cx_px: 320, cy_px: 240}
+workspace:
+  frame_id: robot_base
+  x_m: [0.15, 0.85]
+  y_m: [-0.50, 0.50]
+  z_m: [0.02, 0.80]
+thresholds:
+  max_triangulation_residual_m: 0.015
+  min_triangulation_angle_deg: 5
+  max_condition_number: 10000
+presets:
+  - {name: top_down_grasp, roll_deg: 180, pitch_deg: 0, yaw_deg: 0}
+  - {name: side_grasp_front, roll_deg: 90, pitch_deg: 0, yaw_deg: 0}
+backend:
+  quaternion_order: WXYZ

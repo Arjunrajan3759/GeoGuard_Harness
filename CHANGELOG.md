@@ -116,3 +116,36 @@ Validation:
 - Inspected package imports: fmt, sort, sync, internal/geom, and internal/gerr only. All new Go files are below 300 lines; diff whitespace checks passed.
 
 No earlier implementation, dependencies, fixtures, or tolerances were changed. No camera/config or other Phase 4+ features were implemented. Later-phase fuzz/CLI/evaluation work remains outstanding; no Phase 3 gate failures remain. The user will commit and push manually.
+
+## Phase 4 ? Camera Model, LookAt & Config Loader (2026-12-09)
+
+Re-read AGENTS.md, PHASES.md, TESTS.md, SPECS.md, and ARCH.md. Confirmed clean main at Phase 3 commit 5636ac6, with earlier gates passing before implementation. Stayed on main without committing or pushing.
+
+Implemented immutable camera.Intrinsics with validated optical frame, image dimensions, finite focal/principal-point calibration, bounded finite pixel-to-unit-ray conversion, positive-depth projection, and graph-based ray/origin conversion using one transform snapshot. Camera convention is +x right, +y down, +z forward; position units are meters and pixel-boundary names carry Px. Added LookAt from framed eye/target/up, proper right-handed rotation, and typed rejection of degeneracy/frame mismatch.
+
+Implemented non-kernel config.Load with typed YAML structs, KnownFields(true), exact nested field-path diagnostics, required explicit calibration fields, explicit quaternion order, finite/range validation, duplicate camera/preset detection, calibrated graph registration/connectivity checks, workspace/threshold/preset/backend validation, and defensive collection copies. Degree thresholds convert to radians and Euler presets convert to canonical rotations at import. Workspace limits, thresholds, presets, and backend order remain configuration data; their Phase 5/6 runtime behavior is not implemented.
+
+The strict loader additionally rejects duplicate keys, aliases, custom tags, incorrect scalar types, wrong array lengths, trailing documents, and input above 1 MiB. A bounded schema traversal precedes decoding to provide precise field paths and avoid alias expansion. All failures return CONFIG_ERROR and a nil configuration.
+
+Added configs/demo.yaml with DEMO ONLY labeling, generated manually by camera.LookAt through tools/gen_demo/main.go. This development utility is intentionally outside internal under tools and excluded from normal package builds, like the existing manual golden-data generator. It writes only the synthetic fixture; it is not a CLI or real calibration source.
+
+Tests first/alongside implementation:
+
+- Principal point gives optical (0,0,1); 1,000 seeded pixels/depths round-trip within 1e-6 px, with unit ray norm within 1e-12. Independent hand-calculated projection verifies optical signs.
+- Bounds, NaN/Inf, invalid/zero intrinsics, frame mismatch, zero/negative depth, and arithmetic overflow return typed errors.
+- LookAt verifies target on optical +z at positive depth and proper det +1; rejects parallel up/view, coincident points, invalid frames, and empty camera frame. An additional 1,000 seeded viewpoints verify optical-axis and down-direction conventions.
+- Graph-based rays verify camera origin and world direction, plus nil/unknown graph and invalid pixel errors.
+- Demo config loads with every frame connected to robot_base; workspace center projects to (320,240) inside both images with positive depth. File rotations agree with freshly constructed LookAt extrinsics.
+- Strict config tests cover all required Phase 4 rejection cases: missing quaternion order, unknown key, missing intrinsics, negative focal length, and duplicate camera ID, each with CONFIG_ERROR and a precise field path. Additional malformed, missing, duplicate, wrong-type, non-finite, disconnected, conflicting, range, alias, and trailing-document cases are rejected.
+- Both quaternion orders, SI conversions, preset data, and defensive config accessors verified.
+- FuzzLoadConfig with checked-in demo/malformed seed corpus: final race-enabled 20-second run with four workers completed 39,254 executions with no panic or invalid success. The earlier 20-second run also passed.
+
+Validation:
+
+- `make check`: exit 0, including all earlier gates, gofmt, vet, golangci-lint (0 issues), standalone staticcheck, fresh race tests, coverage enforcement, native short fuzz, and build. Its 5-second fuzz smoke run completed 139,202 executions with no crash.
+- The first complete coverage run found camera at 94.5%, below 95%. Simplified camera-origin conversion to use transform translation directly, removing redundant zero-vector rotation/validation while retaining error propagation; no thresholds or tests were weakened.
+- Final statement coverage: camera 97.1%, config 96.1%, frames 98.3%, geom 99.7%, support packages 100.0%, overall 98.2%. Kernel 95% and overall 90% thresholds passed.
+- `go test -tags debug ./... -race -count=1` and `golangci-lint run --build-tags debug`: exit 0 / 0 issues.
+- Demo regeneration SHA-256 unchanged; `go mod verify` passed. Camera imports only standard-library and kernel packages; YAML is confined to non-kernel config.
+
+Added the permitted runtime config dependency gopkg.in/yaml.v3 v3.0.1; no kernel dependency added. All new Go files remain below 300 lines. No earlier implementation, golden fixtures, or tolerances changed. No triangulation, safety enforcement, preset resolver, backend adapter, dispatcher, or CLI implemented. No Phase 4 gate failures remain; the user will commit and push manually.
