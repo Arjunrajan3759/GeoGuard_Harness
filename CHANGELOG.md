@@ -149,3 +149,31 @@ Validation:
 - Demo regeneration SHA-256 unchanged; `go mod verify` passed. Camera imports only standard-library and kernel packages; YAML is confined to non-kernel config.
 
 Added the permitted runtime config dependency gopkg.in/yaml.v3 v3.0.1; no kernel dependency added. All new Go files remain below 300 lines. No earlier implementation, golden fixtures, or tolerances changed. No triangulation, safety enforcement, preset resolver, backend adapter, dispatcher, or CLI implemented. No Phase 4 gate failures remain; the user will commit and push manually.
+
+## Phase 5 ? Triangulation Kernel & Gates (2026-12-09)
+
+Re-read AGENTS.md, PHASES.md, TESTS.md, SPECS.md, and ARCH.md, including the exact Phase 5 criteria. Confirmed clean main at Phase 4 commit a07c8fe and reran earlier gates successfully. Stayed on main without committing or pushing.
+
+Implemented internal/triangulate calibrated immutable Ray, Intersect, and immutable diagnostics. NewRay validates distinct-view identity at construction/use boundaries, common-frame conversion, and forward optical direction; it retains the inverse extrinsic for actual optical z depths. Intersect validates at least two distinct camera IDs and matching common frames, sorts a copy of observations for deterministic accumulation, forms the symmetric 3x3 normal system, computes conditioning with the existing closed-form eigenvalues, and uses a centered partial-pivot solve. Result diagnostics include point, per-ray perpendicular residuals, optical depths, every pair's acute line angle, minimum angle, maximum residual, and eigenvalue condition number. Slices are defensively copied. Singular/non-finite/overflowing calculations fail with typed errors.
+
+Implemented internal/gates explicit immutable Limits, Outcome, and Report. Every Check evaluates condition, minimum angle, maximum residual, and strictly positive optical depth for every camera, returning all outcomes plus the first typed failure in that deterministic order. Thresholds use SI units; zero values fail closed and invalid limits are rejected. Error diagnostics include measurement, threshold, camera ID where applicable, and a retry hint. No backend command type or actuation behavior was added.
+
+Tests written first/alongside implementation:
+
+- 500 seeded random scenes with 2?4 synthetic cameras, independent ground-truth targets, all 27 workspace min/mid/max combinations plus random samples across the full workspace. Maximum noise-free error was 3.5548814218e-15 m (<1e-6 m), with zero gate rejections out of 500.
+- 500 paired trials with 0.5 px Gaussian noise and all baselines >=0.3 m: median position error 1.565949 mm for two cameras and 1.117257 mm for three cameras. Both are below 5 mm and adding the third view improves the median.
+- 500 three-camera bad-match trials: one randomly selected observation perturbed by exactly 60 px in a uniformly random image-plane direction. HIGH_REPROJECTION_RESIDUAL caught 500/500 (100%), above the required 95%. No failed scenes were filtered out.
+- Normal-matrix solve and eigenvalue condition number compared independently with gonum for every noise-free scene, passing 1e-8 relative tolerance.
+- Observation permutation, independent hand-calculated intersection/condition/angle/depth, input-slice preservation, private fields, and defensive diagnostic accessors verified.
+- Near-parallel and antiparallel degeneracy, including an antiparallel pair inside a nonsingular three-view system; mismatched frames; duplicate/unknown cameras; insufficient views; invalid rays; and overflowing arithmetic return the expected typed errors.
+- Each gate fails on its own crafted case, including negative and zero optical depth; inclusive condition/angle/residual threshold boundaries and all-report outcome consistency verified. Optical depth is verified separately from along-ray distance.
+- A limitation regression explicitly shows a wrong two-view match on the epipolar line can intersect in front of both cameras and pass geometry gates. The three-camera catch metric does not imply universal grounding detection.
+
+Validation:
+
+- `make check`: exit 0, including all Phase 0?5 tests, formatting, vet, golangci-lint (0 issues), standalone staticcheck, fresh race tests, coverage enforcement, the existing config short-fuzz target, and build.
+- `go test -tags debug ./... -race -count=1`: exit 0. `golangci-lint run --build-tags debug`: 0 issues.
+- The first full coverage run found triangulate at 94.4%, below 95%. Added meaningful finite-input optical-depth/residual overflow tests, retaining all checks and tolerances. Final triangulate coverage is 96.7%, gates 100.0%, overall 98.0%; all kernel packages remain above 95%. Final earlier-package coverage: camera 97.1%, config 96.1%, frames 97.4%, geom 99.7%, support packages 100.0%.
+- All new Go files are below 300 lines. Formatting and diff whitespace checks passed. Package imports inspected: standard library and kernel packages only; gonum remains test-only.
+
+No dependencies, earlier implementation, fixtures, or tolerances changed. Synthetic rig/noise helpers are test-only; no Phase 8 simulation package was implemented. No Phase 6 safety/preset/backend behavior, dispatcher, CLI, or other later-phase features added. No remaining Phase 5 gate failures. The user will commit and push manually.
