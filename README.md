@@ -6,7 +6,7 @@ Module: `github.com/Arjunrajan3759/GeoGuard_Harness`.
 
 ## Current status
 
-Phases 0 through 2 are implemented: scaffolding, errors, linear algebra, rotations, frame-tagged primitives, and rigid transforms. The frame graph, cameras, configuration, backend adapters, dispatcher, and CLI are not implemented. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
+Phases 0 through 3 are implemented: scaffolding, errors, linear algebra, rotations, frame-tagged primitives, rigid transforms, and the frame graph. Cameras, configuration, backend adapters, dispatcher, and CLI are not implemented. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
 
 ## Development
 
@@ -85,4 +85,16 @@ Constructors, `Inverse`, `Compose`, apply methods, `Matrix`, and `RigidTransform
 
 Homogeneous matrices are fixed-size `[4][4]float64` arrays acting on column vectors, with translations in meters. Imports require explicit target/source IDs, finite entries, proper rotation at the existing 1e-9 tolerance, and an exact bottom row `[0,0,0,1]`. No kernel output is rounded.
 
-Phase 2 tests check 1,000 seeded random chains and all 1,000 scipy transform fixtures, including inverse/composition matrices, transformed points, direction invariants, pose transformations, immutable accessors, and typed rejection of mismatched frames, invalid inputs, and overflow. Frame graph traversal belongs to Phase 3.
+Phase 2 tests check 1,000 seeded random chains and all 1,000 scipy transform fixtures, including inverse/composition matrices, transformed points, direction invariants, pose transformations, immutable accessors, and typed rejection of mismatched frames, invalid inputs, and overflow. The Phase 3 graph resolves paths between these frame-tagged values automatically.
+
+## Phase 3 frame graph
+
+`internal/frames.Graph` stores calibrated transforms and their inverses atomically. Use `frames.New()` or a zero-value Graph; do not copy the graph after first use. `Register(tTargetFromSource)` rejects conflicting direct pairs and inconsistent cycles before mutating graph state. An identity self-transform can establish an isolated frame.
+
+`Get(target, source)` returns TTargetFromSource via shortest unweighted BFS. Sorted neighbors make equal-length path selection deterministic. Known same-frame queries return identity; unknown frames return `UNKNOWN_FRAME`, and disconnected frames return `NO_TRANSFORM_PATH`. The graph never invents frame IDs. `Frames()` returns a sorted independent copy.
+
+`TransformPoint(target, point)`, `TransformDirection(target, direction)`, and `TransformPose(target, pose)` resolve their input frame automatically and reuse the tested rigid-transform operations. Positions remain in meters; directions remain unit vectors and ignore translation.
+
+A `sync.RWMutex` protects adjacency and path caches. Cache hits use a read lock; misses recheck under an exclusive lock, preventing publication of stale paths during registration. All successful additions invalidate cached paths. Failed registrations and identical duplicates leave graph state unchanged. Direct duplicates are compared at 1e-9 meters/radians; new cycle edges must agree within the TESTS.md 1e-6 meters/radians bounds. No transform-replacement API is provided.
+
+Phase 3 tests cover 100 seeded ten-frame trees (including depth eight), all frame pairs before and after consistent cycle additions, deterministic equal-length path choices, cache invalidation on shorter paths and component connections, typed failures, and 32 concurrent readers while one writer adds 100 transforms under the race detector.

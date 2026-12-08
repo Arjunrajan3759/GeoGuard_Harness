@@ -85,3 +85,34 @@ Validation:
 - All Go source files remain below 300 lines; git diff whitespace check passed.
 
 No dependencies, golden fixtures, or tolerances changed. No Phase 3 graph/cache/concurrency implementation or later features added. Existing later-phase fuzz/CLI/eval work remains outstanding; no Phase 2 gate failures remain. The user will commit and push manually.
+
+## Phase 3 ? Frame Graph (2026-12-09)
+
+Re-read AGENTS.md, PHASES.md, TESTS.md, SPECS.md, and ARCH.md. Confirmed clean main at Phase 2 commit 09d756b and reran the earlier phase gates successfully. Stayed on main; no commit or push performed.
+
+Implemented internal/frames.Graph with a usable zero value and New constructor, atomic bidirectional Register, sorted-neighbor shortest-path BFS Get(target, source), identity for known same-frame lookups, sorted independent Frames output, and automatic point/direction/pose transformation. Traversal discovers the path before composing geometry so an unrelated overflowing branch does not affect a valid route. Composition errors propagate as typed wrapped errors.
+
+Added sync.RWMutex protection for all graph and cache state, read-locked cache hits, and exclusive miss rechecks to avoid publishing stale paths during registration. Every actual edge/frame addition invalidates the cache; rejected registrations and identical duplicates do not mutate it. Registration precomputes the inverse before acquiring the graph lock and checks conflicts/cycles before publishing either edge.
+
+Direct duplicates must agree within the existing 1e-9 meter/radian geometry tolerance; new cycle closures must agree within TESTS.md's 1e-6 meter/radian bounds. Self-registration checks identity and can establish a disconnected frame. Invalid transforms, inverse overflow, unknown frames, disconnected paths, conflicting duplicates, and inconsistent cycles fail with typed actionable errors. No replacement/update API was added.
+
+Tests written first/alongside implementation:
+
+- Direct/inverse equality and known same-frame identity.
+- 100 seeded random ten-frame trees, including chains of depth eight; manual edge-composition references for every ordered frame pair, before and after ten consistent-cycle registrations per tree (20,000 pair checks total). All connected pairs resolved, and point round-trips were within 1e-9 m. Direction and pose conversion, unit norms, orientation, and target-frame labels also checked.
+- Unknown frames name the offending ID; disconnected paths name both frames. Zero and overflowing registrations leave state unchanged.
+- Identical/reverse duplicate registrations are no-ops; differing direct pairs and translation/rotation-inconsistent cycles are rejected. Separate threshold cases check either side of 1e-6 m/rad.
+- Cached composed paths are replaced by a newly registered shorter direct path; connecting a previously disconnected component makes paths reachable.
+- 100 graphs with varied insertion order and slightly differing within-tolerance cycles choose the same sorted equal-length BFS route on every lookup; Frames is sorted and cannot alias internal state.
+- 32 concurrent readers perform 100 iterations each while one writer registers 100 frames, exercising lookups, caches, value transforms, and sorted frame listing without races, panics, or lost registrations.
+- Overflowing path composition propagates NON_FINITE_INPUT and does not allow a failed cycle registration to alter the graph.
+
+Validation:
+
+- `make check`: exit 0, including all Phase 0?3 gates, gofmt, vet, golangci-lint (0 issues), standalone staticcheck, fresh race tests, coverage enforcement, short-fuzz discovery, and build.
+- `go test -tags debug ./... -race -count=1`: exit 0.
+- `golangci-lint run --build-tags debug`: 0 issues.
+- Statement coverage: frames 98.3%, geom 99.7%, earlier support packages 100.0%, overall 99.4%. Required per-kernel 95% and overall 90% thresholds passed.
+- Inspected package imports: fmt, sort, sync, internal/geom, and internal/gerr only. All new Go files are below 300 lines; diff whitespace checks passed.
+
+No earlier implementation, dependencies, fixtures, or tolerances were changed. No camera/config or other Phase 4+ features were implemented. Later-phase fuzz/CLI/evaluation work remains outstanding; no Phase 3 gate failures remain. The user will commit and push manually.
