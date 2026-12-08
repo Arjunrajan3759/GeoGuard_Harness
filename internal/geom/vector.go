@@ -1,5 +1,5 @@
 // Package geom implements deterministic, right-handed geometry using SI units.
-// Vec3 and Mat3 are untagged algebra values; frame-tagged geometry arrives in Phase 2.
+// Vec3 and Mat3 are untagged algebra values; Point, Direction, and Pose carry frame IDs.
 package geom
 
 import (

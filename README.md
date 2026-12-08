@@ -6,7 +6,7 @@ Module: `github.com/Arjunrajan3759/GeoGuard_Harness`.
 
 ## Current status
 
-Phases 0 and 1 are implemented: scaffolding, errors, and the linear algebra and rotation core. Frame-tagged primitives, transforms, cameras, configuration, backend adapters, dispatcher, and CLI are not implemented. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
+Phases 0 through 2 are implemented: scaffolding, errors, linear algebra, rotations, frame-tagged primitives, and rigid transforms. The frame graph, cameras, configuration, backend adapters, dispatcher, and CLI are not implemented. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
 
 ## Development
 
@@ -35,7 +35,7 @@ Only the standard library is used by the runtime kernel. Gonum v0.15.1 is a test
 | Units | meters, radians internal; degrees and pixels only at boundary |
 
 
-Kernel frame-tagged values will use private fields and validated constructors. The error type lives in `internal/gerr`. These choices and the actual repository module path take precedence over conflicting sketches in the planning documents.
+Kernel frame-tagged values use private fields and validated constructors. The error type lives in `internal/gerr`. These choices and the actual repository module path take precedence over conflicting sketches in the planning documents.
 
 ## Golden references
 
@@ -60,7 +60,7 @@ See [PHASES.md](PHASES.md), [TESTS.md](TESTS.md), [ARCH.md](ARCH.md), and [SPECS
 
 ## Phase 1 algebra and rotations
 
-`internal/geom` provides value-based `Vec3` and `Mat3`, partial-pivot linear solves, closed-form symmetric eigenvalues, and immutable canonical rotations. Vectors and matrices are untagged algebra building blocks; frame-tagged primitives arrive in Phase 2. Raw arithmetic follows IEEE 754; normalization, solve, eigenvalue, and rotation import boundaries reject invalid inputs with typed errors.
+`internal/geom` provides value-based `Vec3` and `Mat3`, partial-pivot linear solves, closed-form symmetric eigenvalues, and immutable canonical rotations. Vectors and matrices are untagged algebra building blocks; use the Phase 2 frame-tagged primitives for positions, directions, and poses. Raw arithmetic follows IEEE 754; normalization, solve, eigenvalue, and rotation import boundaries reject invalid inputs with typed errors.
 
 `RotationFromQuat` and `Quat` always require an explicit typed order, `geom.WXYZ` or `geom.XYZW`; zero and unknown orders fail. Internal storage is WXYZ with nonnegative W. At exact W=0 the first nonzero vector component is positive, resolving the 180-degree double cover. Signed zeros are canonicalized. A zero-value `Rotation` deliberately denotes identity; an explicitly supplied zero quaternion is rejected.
 
@@ -74,3 +74,15 @@ go test -tags debug ./... -race -count=1
 ```
 
 Phase 1 tests compare all 1,000 scipy rotation fixtures, 1,000 seeded rotation property cases, 1,000 well-conditioned solves, and 1,000 PSD eigenvalue cases with independent gonum results. A further 1,000 seeded bases test repeated and closely spaced eigenvalues in four spectra per basis. The eigensolver refines its isolated cubic root through an algebraic 2x2 projection to retain accuracy near repeated eigenvalues; it uses no iterative solver or external runtime library.
+
+## Phase 2 frame-tagged geometry
+
+`Point`, `Direction`, `Pose`, and `RigidTransform` have private fields, validated constructors, and value-returning accessors. `NewPoint(frame, xM, yM, zM)` takes finite meter coordinates. `NewDirection(frame, vector)` normalizes a finite nonzero vector. `NewPose(point, rotation)` derives the common frame from the point; its rotation maps object-local axes into that frame. Empty/blank frame IDs and uninitialized framed values are rejected by operations.
+
+`NewRigidTransform(target, source, translationM, rotation)` constructs TTargetFromSource: p_target = R*p_source + t. `Compose(other)` applies other first and requires its target to equal the receiver's source. `ApplyPoint`, `ApplyDirection`, and `ApplyPose` require source-frame inputs and return target-frame values. Frame mismatches return `FRAME_MISMATCH` with both IDs and a retry hint. Directions ignore translation.
+
+Constructors, `Inverse`, `Compose`, apply methods, `Matrix`, and `RigidTransformFromMatrix` return errors where validation or finite-range arithmetic can fail. In particular, `Inverse` and `Matrix` use `(value, error)` signatures rather than the no-error planning sketches, so an invalid zero-value transform cannot silently become usable geometry. A zero-value `Rotation` remains a valid identity, as established in Phase 1.
+
+Homogeneous matrices are fixed-size `[4][4]float64` arrays acting on column vectors, with translations in meters. Imports require explicit target/source IDs, finite entries, proper rotation at the existing 1e-9 tolerance, and an exact bottom row `[0,0,0,1]`. No kernel output is rounded.
+
+Phase 2 tests check 1,000 seeded random chains and all 1,000 scipy transform fixtures, including inverse/composition matrices, transformed points, direction invariants, pose transformations, immutable accessors, and typed rejection of mismatched frames, invalid inputs, and overflow. Frame graph traversal belongs to Phase 3.

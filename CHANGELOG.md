@@ -56,3 +56,32 @@ Dependencies and open items:
 - Gosec G404 is narrowly annotated at deterministic seeded-PCG test sources, as explicitly required by AGENTS.md; no security linter is disabled.
 - No earlier implementation was refactored and no golden data or tolerances were changed. No Phase 2 frame-tagged values/transforms or later features were implemented.
 - Existing optional floatcompare availability and later-phase fuzz/CLI/eval work remain as documented in Phase 0. No remaining Phase 1 gate failures.
+
+## Phase 2 ? Frame-Tagged Primitives & Rigid Transforms (2026-12-09)
+
+Re-read AGENTS.md, PHASES.md, TESTS.md, SPECS.md, and ARCH.md. Confirmed a clean main branch at Phase 1 commit 9dd3490 and reran all Phase 0?1 gates successfully. Stayed on main without committing or pushing, as requested.
+
+Implemented immutable FrameID-tagged Point, Direction, and Pose with private fields and validated constructors. Points use finite meter coordinates; directions normalize nonzero finite inputs; pose position and orientation share a frame derived from the point. Accessors return values without aliases. Empty/blank frame IDs and uninitialized frame-tagged values fail with typed errors.
+
+Implemented immutable RigidTransform using TTargetFromSource semantics, validated construction, inverse, frame-checked composition, point/direction/pose application, and homogeneous 4x4 import/export. Frame mismatches include both names and a retry hint. Directions ignore translation and retain unit norm. Matrix imports reject non-finite entries, improper rotations, and non-affine bottom rows. Arithmetic overflow returns NON_FINITE_INPUT; kernel results remain unrounded.
+
+API decisions: Inverse and Matrix return `(value, error)` so zero-value transforms and inversion overflow cannot silently succeed; this refines the planning sketches while following the hard no-silent-failure rule. Pose carries its frame through its private Point rather than duplicating potentially inconsistent tags. The only earlier Go file changed is the geom package comment, updated to describe the now-implemented frame-tagged values; no earlier implementation was refactored.
+
+Tests written first/alongside implementation:
+
+- 1,000 seeded random transform chains: inverse identity (rotation 1e-9, translation 1e-9 m), associativity (1e-9), point round-trip (1e-9 m), composition vs independently multiplied 4x4 matrices (1e-9), matrix import/export, direction unit length (1e-12), and translation independence.
+- The same 1,000 cases also verify pose position/orientation transformation and round-trip, and the resulting frame tags.
+- All 1,000 scipy transform golden cases: export matrices, inverse matrices, transformed points, composition matrices, and imports agree at 1e-9.
+- Immutability: all fields of Rotation, RigidTransform, Point, Direction, and Pose are unexported; copied accessor values and arrays cannot mutate originals.
+- Wrong-frame composition and point/direction/pose application return FRAME_MISMATCH with both frame IDs.
+- Invalid/zero values, zero directions, NaN/Inf coordinates and matrix cells, malformed bottom rows, reflections/scales, and overflowing point/pose/composition/inverse arithmetic are rejected with the expected typed codes.
+
+Validation:
+
+- `make check`: exit 0, including every Phase 0?2 gate, formatting, vet, golangci-lint (0 issues), standalone staticcheck, fresh race tests, coverage enforcement, short-fuzz discovery, and build.
+- `go test -tags debug ./... -race -count=1`: exit 0.
+- `golangci-lint run --build-tags debug`: 0 issues.
+- Statement coverage: geom 99.7%, all earlier packages 100.0%, overall 99.7%; every newly added Phase 2 function has 100.0% statement coverage. Coverage thresholds passed.
+- All Go source files remain below 300 lines; git diff whitespace check passed.
+
+No dependencies, golden fixtures, or tolerances changed. No Phase 3 graph/cache/concurrency implementation or later features added. Existing later-phase fuzz/CLI/eval work remains outstanding; no Phase 2 gate failures remain. The user will commit and push manually.
