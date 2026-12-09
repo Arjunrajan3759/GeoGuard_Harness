@@ -1,0 +1,77 @@
+// Command geoguard serves the semantic geometry tool interface over stdio or HTTP.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/signal"
+	"time"
+
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/config"
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/tools"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+
+	err := run(ctx, os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	stop()
+	if err != nil {
+		slog.New(slog.NewJSONHandler(os.Stderr, nil)).Error("geoguard failed", "error", err)
+		os.Exit(1)
+	}
+}
+func run(ctx context.Context, args []string, input io.Reader, output, diagnostics io.Writer) (err error) {
+	if len(args) == 0 || args[0] != "serve" {
+		return fmt.Errorf("expected serve; try geoguard serve --config PATH")
+	}
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags.SetOutput(diagnostics)
+	path := flags.String("config", "", "required calibration YAML file")
+	address := flags.String("http", "", "optional HTTP listen address, e.g. 127.0.0.1:8080")
+	auditPath := flags.String("audit", "", "optional audit JSONL path; default stderr")
+	timeout := flags.Duration("timeout", 2*time.Second, "per-request processing timeout")
+	if err := flags.Parse(args[1:]); err != nil {
+		return err
+	}
+	if *path == "" || flags.NArg() != 0 || *timeout <= 0 {
+		return fmt.Errorf("config is required, timeout must be positive, and positional arguments are forbidden; try serve --config PATH")
+	}
+	// #nosec G304 -- Explicit user-supplied CLI calibration file, never an LLM tool input.
+	data, err := os.ReadFile(*path)
+	if err != nil {
+		return fmt.Errorf("read config: %w", err)
+	}
+	cfg, err := config.Load(data)
+	if err != nil {
+		return err
+	}
+	sink := diagnostics
+	if *auditPath != "" {
+		// #nosec G304 -- Explicit user-selected CLI audit destination, not an agent-controlled path.
+		file, openErr := os.OpenFile(*auditPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+		if openErr != nil {
+			return openErr
+		}
+		defer func() { err = errors.Join(err, file.Close()) }()
+		sink = file
+	}
+	logger, err := audit.New(sink)
+	if err != nil {
+		return err
+	}
+	dispatcher, err := tools.New(cfg, logger)
+	if err != nil {
+		return err
+	}
+	if *address != "" {
+		return serveHTTP(ctx, *address, newHTTPHandler(dispatcher.DispatchEnvelope, dispatcher.Reject, *timeout))
+	}
+	return serveStdio(ctx, input, output, dispatcher, *timeout)
+}

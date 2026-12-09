@@ -208,3 +208,30 @@ Validation:
 - One narrow revive naming annotation preserves the specification-mandated BackendCommand name on its declaration; no security linter or package-wide rule was disabled.
 
 No dependencies, earlier implementation, calibration fixtures, or tolerances changed. No Phase 7 dispatcher/schema/server/audit or command-building flow added. Backend commands are data only, and triangulation gate approval remains a separate prerequisite for the future tool layer. No remaining Phase 6 gate failures. The user will commit and push manually.
+
+## Phase 7 ? Tool Layer, Dispatcher & Server (2026-12-09)
+
+Re-read AGENTS.md, PHASES.md, TESTS.md, SPECS.md, and ARCH.md, including all Phase 7 gates. Confirmed clean main at Phase 6 commit 050e8bb. Work survived interrupted turns/server restart; checked the saved state before continuing. All earlier gates pass in the final full regression. Stayed on main; no commit or push performed.
+
+Added tools.Dispatcher with context-first named tools, typed semantic request structs, self-contained JSON Schemas, exact-key/duplicate/required/type/finite validation followed by DisallowUnknownFields, no trailing data, valid UTF-8, 64 KiB payload cap, and 2?16 observations. No raw quaternion/matrix/transform inputs are exposed. Schema numbers cannot be supplied as strings/null/bools. All move intent fields are explicit, including zero offset/yaw when unused; output_frame is optional for triangulation.
+
+Wired triangulation, extrinsic graph lookup, geometry gates, and requested output-frame conversion; wired move frame resolution, base-Z offset before workspace check, preset/base-yaw resolution, and backend export. The new Response wraps the unchanged Phase 0 typed Result foundation. Private fields and serialization omit commands and successful geometry payloads on every error/rejection. Cancellation is checked at entry, within work, before export, and after handler completion. Dispatcher recovery converts injected tool panics to INTERNAL_ERROR and audits once. Internal serialization errors and audit sink failures also discard commands.
+
+Added sorted capability discovery for configured cameras, frames, presets, bounds, thresholds, and tool schemas. Added concurrency-safe audit.Logger JSONL output with timestamp, bounded input, output, status, error_type, gate outcomes, and duration. A healthy writer receives exactly one line per dispatcher call. Failed/partial writes are not retried; broken audit sinks cannot guarantee their own persistence and fail closed at the API.
+
+Added cmd/geoguard serve with required explicit --config, optional --audit, stdio JSON-lines protocol, and optional POST / HTTP transport. Both route through DispatchEnvelope. HTTP has body limits, processing deadlines with structured timeout errors, read/header/write/idle timeouts, and bounded shutdown. Stdio bounds frames and terminates after an oversized unterminated frame; processing timeout begins once a complete line is supplied. Stdout carries only responses, with audit on stderr by default or an explicit append-only file.
+
+Phase 7 gate evidence:
+
+- Strict invalid/unknown/missing/wrong-type/null/duplicate/case-mismatched/trailing/non-finite/oversized/observation-limit inputs yield structured errors with offending input/field/value and a try hint. Unknown cameras, pixels, presets, tools, frames, and workspace violations cannot produce a command.
+- 1,000 seeded adversarial JSON mutations: zero commands on failed results; failed/rejected JSON omits backend_command. Native FuzzDispatch 30s with -race and four workers: 92,611 executions, no escaped panics or actuation-on-failure. Seed corpus committed in the working changes.
+- Same physical point expressed in robot_base vs a test-only explicitly registered head_cam optical alias yields byte-identical commands. Demo native head optical frame remains head_optical; no runtime alias/calibration was invented.
+- Capabilities match configured names/bounds/thresholds exactly. All three emitted schemas are valid JSON with their dialect and valid sample requests pass an independent validator of the emitted keyword subset.
+- Injected tool panic, already-cancelled and late-cancelled handler contexts, audit error/panic, invalid initialization, and an internally unserializable command fail closed. The serialization test identified and fixed INTERNAL_ERROR classification inside the new dispatcher, without changing earlier code.
+- Each healthy-sink call produces exactly one valid audit record; 32 simultaneous audit writes remain separate valid JSON lines.
+- Scripted agent completes 20 independent noise-free pick scenes via dispatcher only, each command position error <2 mm. A 60px wrong pixel triggers a residual error, is corrected, and then succeeds. These are scripted fixtures, not a real LLM run.
+- Stdio/HTTP/in-process parity verified for success/discovery/errors; HTTP body limit and timeout verified with httptest, along with method/path/read errors. CLI config errors, stdio stream limits/output errors, audit-file output, and HTTP shutdown exercised.
+
+Validation: make check exit 0, including all Phase 0?7 gates, gofmt, vet, golangci-lint (0 issues), standalone staticcheck, fresh race tests, coverage enforcement, config/dispatcher short fuzz, and build. Debug -race suite and debug lint also pass. Overall statement coverage 95.8%; tools 91.1%, audit 100.0%, CLI 89.5%, every kernel package >=95% (camera 97.1%, frames 97.4%, geom 99.7%, gerr/gates/safety 100.0%, presets 95.7%, triangulate 96.7%). A real go run stdio smoke performed capability discovery plus a valid move (Z=0.45 m), producing exactly two audit lines; its unique temporary audit file was removed afterward.
+
+All new Go files remain below 300 lines. Formatting and whitespace checks passed. No dependencies, earlier implementation, calibration fixtures, or tolerances changed. Narrow lint annotations document the intentional nil-context negative test and trusted CLI/test filesystem paths. No Phase 8 simulation/eval or Phase 9 demo/release features added. No remaining Phase 7 gate failures. The user will commit and push manually.
