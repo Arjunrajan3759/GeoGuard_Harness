@@ -28,6 +28,9 @@ func main() {
 	}
 }
 func run(ctx context.Context, args []string, input io.Reader, output, diagnostics io.Writer) (err error) {
+	if len(args) > 0 && args[0] == "eval" {
+		return runEval(ctx, args[1:], output, diagnostics)
+	}
 	if len(args) == 0 || args[0] != "serve" {
 		return fmt.Errorf("expected serve; try geoguard serve --config PATH")
 	}

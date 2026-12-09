@@ -6,7 +6,7 @@ Module: `github.com/Arjunrajan3759/GeoGuard_Harness`.
 
 ## Current status
 
-Phases 0 through 7 are implemented, including the strict semantic tool dispatcher, audited command-building flow, and CLI serve over stdio/HTTP. Simulation, A/B evaluation, and release hardening remain later-phase work. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
+Phases 0 through 8 are implemented, including the strict semantic tool dispatcher, audited command-building flow, CLI serve, seeded simulation, and scripted A/B evaluation. Release hardening remains Phase 9 work. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
 
 ## Development
 
@@ -208,3 +208,22 @@ go test ./internal/tools -race -run='^$' -fuzz=FuzzDispatch -fuzztime=30s -paral
 ```
 
 Checked-in dispatcher fuzz seeds are under internal/tools/testdata/fuzz/FuzzDispatch. Verification covers 1,000 seeded adversarial requests, a 20-scene scripted pick through the dispatcher only (<2 mm command position error), residual-error self-correction, exact audit count, frame auto-resolution, panic/cancellation/audit-failure safety, schema samples, and stdio/HTTP parity and limits. These are scripted tests, not a real LLM or hardware trial. The final 30-second race fuzz run completed 92,611 executions with no escaping panic or command on failure.
+
+
+## Phase 8 seeded simulation and evaluation
+
+Run from the repository root (Git supplies the actual revision and dirty-worktree flag):
+
+```powershell
+go run ./cmd/geoguard eval --tasks 50 --seed 0
+# Optional: --noise-px 0.5 --out reports/my-evaluation
+go test ./internal/eval '-run=^$' '-bench=.' -benchtime=200x -count=1
+```
+
+The evaluator writes `reports/phase-8.json` and `.md`. Every arm receives the same seeded three-camera observations. Calibration is synthetic DEMO ONLY; no real LLM or hardware runs. Baseline arms deliberately inject reversed transforms, swapped quaternion order, wrong frame labels, or degrees passed as radians after shared correct ungated triangulation. GeoGuard instead calls the dispatcher for triangulation and checked command construction, then scores the actual rounded command with its declared quaternion order. A wrong-frame prediction is scored after resolving its declared frame into robot_base.
+
+Reports include completion counts, convention-error rates (>10 mm position OR >5 degrees orientation), mean/median/p95 position error in mm, and caught rates for paired 60 px grounding errors. Geometry rejection counts as caught; schema/bounds failures do not. An unexpected arm failure aborts evaluation rather than producing a misleading successful report. PCG scene generation always draws noise normals, preserving paired geometry across noise levels. Yaw uses the disclosed operational palette; there is no filtering by mutant success.
+
+Seed 0 with 50 tasks and 0.5 px noise completed all tasks: GeoGuard had 0 convention errors, caught 50/50 bad-grounding trials, and position mean/median/p95 were 1.123/1.097/1.956 mm. Each scripted mutant was measurably wrong on 50/50 tasks. These deliberately injected bugs demonstrate benchmark sensitivity, not real-model performance. The report states its full limitations.
+
+JSON excludes clock readings so repeated runs with identical parameters and Git provenance are byte-identical. Audit timing is discarded by the offline runner. Informational end-to-end triangulation-plus-command latency is measured separately in `reports/phase-8-benchmark.txt`; its benchmark includes request encoding, dispatcher validation, audit serialization, and backend output decoding. Configuration/scene construction is outside the timed loop. Percentiles use the nearest-rank definition; medians average the two central values for even samples.
