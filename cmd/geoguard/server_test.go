@@ -156,8 +156,8 @@ func TestStdioLimitsErrorsAndCancellation(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := serveStdio(ctx, strings.NewReader(""), io.Discard, d, time.Second); !errors.Is(err, context.Canceled) {
-		t.Fatal("cancellation ignored")
+	if err := serveStdio(ctx, strings.NewReader(""), io.Discard, d, time.Second); err != nil {
+		t.Fatalf("stdio cancellation must be a clean shutdown: %v", err)
 	}
 }
 func TestCLIConfigurationAndHTTPShutdown(t *testing.T) {

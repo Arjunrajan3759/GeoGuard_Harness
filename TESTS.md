@@ -121,6 +121,9 @@
 | Scripted agent e2e | Scripted LLM completes pick on 20 scenes via dispatcher only; final position error < 2 mm (noise-free) |
 | Self-correction | Scripted agent receives a residual error, fixes the pixel, then succeeds |
 | Server | `serve` over stdio and HTTP returns identical results to the in-process API; body limit and timeout enforced (`httptest`) |
+| Stdio idle shutdown | `TestStdioShutsDownWhileIdle`: an unwritten, open `io.Pipe` is actively being read; cancellation returns nil within 1 s without waiting for or closing input |
+| Stdio in-flight shutdown | An accepted request completes, emits exactly one response and matching audit before shutdown returns nil; a following request is not dispatched; per-request timeout still applies |
+| Stdio framing | Reader copies scanner storage onto an unbuffered channel; EOF remains clean and oversized frames retain their structured rejection |
 | Fuzz (short) | `go test -fuzz=FuzzDispatch -fuzztime=30s`: no panics, no actuation-on-failure |
 **Gate:** 0 panics escape the dispatcher; 0 actuation-on-failure.
 

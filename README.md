@@ -204,7 +204,7 @@ From the repository root, use explicit calibration (the following file is synthe
 '{"tool":"list_capabilities","arguments":{}}' | go run ./cmd/geoguard serve --config configs/demo.yaml --audit "$env:TEMP/geoguard-audit.jsonl"
 ```
 
-Stdio is one JSON envelope per line, one JSON response per line; stdout is reserved for responses. Oversized unterminated lines receive a structured rejection and end the stream to preserve framing. The processing timeout defaults to two seconds and is configurable; it does not impose a deadline on a user who has not yet supplied a complete stdin line.
+Stdio is one JSON envelope per line, one JSON response per line; stdout is reserved for responses. Oversized unterminated lines receive a structured rejection and end the stream to preserve framing. The processing timeout defaults to two seconds and is configurable; it does not impose a deadline on a user who has not yet supplied a complete stdin line. Stdio cancellation (including console interrupts) returns cleanly even with stdin open and idle. An already-accepted request finishes with its own processing timeout, emits its audit record and response, then the server stops without dispatching another request. The reader passes copied lines over an unbuffered channel. Shutdown does not wait for a reader blocked in caller-owned input or close that input; the reader can remain blocked until the input owner closes it or the process exits.
 
 HTTP accepts POST / with the same envelope and response shape:
 
