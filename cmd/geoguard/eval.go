@@ -26,15 +26,11 @@ func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) 
 	if *tasks < 50 || *prefix == "" || flags.NArg() != 0 {
 		return fmt.Errorf("try eval --tasks 50 --seed 0 --out reports/phase-8")
 	}
-	revision, err := exec.CommandContext(ctx, "git", "rev-parse", "HEAD").Output()
+	revision, dirty, err := evaluationProvenance(ctx, *prefix)
 	if err != nil {
-		return fmt.Errorf("git provenance: %w", err)
+		return err
 	}
-	status, err := exec.CommandContext(ctx, "git", "status", "--porcelain").Output()
-	if err != nil {
-		return fmt.Errorf("git status: %w", err)
-	}
-	report, err := eval.Run(ctx, eval.Options{Tasks: *tasks, Seed: *seed, NoisePx: *noise, GitCommit: strings.TrimSpace(string(revision)), Dirty: len(status) > 0})
+	report, err := eval.Run(ctx, eval.Options{Tasks: *tasks, Seed: *seed, NoisePx: *noise, GitCommit: revision, Dirty: dirty})
 	if err != nil {
 		return err
 	}
@@ -54,4 +50,35 @@ func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) 
 	}
 	_, err = fmt.Fprintf(output, "Evaluation complete: %d tasks per arm; reports %s.json and %s.md\n", report.Tasks, *prefix, *prefix)
 	return err
+}
+
+// evaluationProvenance excludes only this invocation's output files, so writing
+// reports cannot change their own provenance. All other repository dirt remains
+// visible, including untracked files and changes outside the current directory.
+func evaluationProvenance(ctx context.Context, prefix string) (string, bool, error) {
+	revision, err := exec.CommandContext(ctx, "git", "rev-parse", "HEAD").Output()
+	if err != nil {
+		return "", false, fmt.Errorf("git provenance: %w", err)
+	}
+	root, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return "", false, fmt.Errorf("git root: %w", err)
+	}
+	arguments := []string{"status", "--porcelain", "--untracked-files=all", "--", ":/"}
+	for _, suffix := range []string{".json", ".md"} {
+		absolute, err := filepath.Abs(prefix + suffix)
+		if err != nil {
+			return "", false, err
+		}
+		relative, err := filepath.Rel(strings.TrimSpace(string(root)), absolute)
+		if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+			continue
+		}
+		arguments = append(arguments, ":(top,exclude,literal)"+filepath.ToSlash(relative))
+	}
+	status, err := exec.CommandContext(ctx, "git", arguments...).Output()
+	if err != nil {
+		return "", false, fmt.Errorf("git status: %w", err)
+	}
+	return strings.TrimSpace(string(revision)), len(status) > 0, nil
 }

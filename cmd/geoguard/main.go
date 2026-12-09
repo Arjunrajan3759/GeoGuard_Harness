@@ -1,4 +1,4 @@
-// Command geoguard serves the semantic geometry tool interface over stdio or HTTP.
+// Command geoguard provides semantic geometry tools, a synthetic demo, and offline evaluation.
 package main
 
 import (
@@ -28,11 +28,19 @@ func main() {
 	}
 }
 func run(ctx context.Context, args []string, input io.Reader, output, diagnostics io.Writer) (err error) {
+	if len(args) > 0 {
+		switch args[0] {
+		case "demo":
+			return runDemo(ctx, args[1:], output, diagnostics)
+		case "schemas":
+			return runSchemas(ctx, args[1:], output)
+		}
+	}
 	if len(args) > 0 && args[0] == "eval" {
 		return runEval(ctx, args[1:], output, diagnostics)
 	}
 	if len(args) == 0 || args[0] != "serve" {
-		return fmt.Errorf("expected serve; try geoguard serve --config PATH")
+		return fmt.Errorf("expected demo, schemas, eval or serve; try geoguard demo")
 	}
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)

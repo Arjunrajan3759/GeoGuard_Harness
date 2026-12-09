@@ -6,7 +6,21 @@ Module: `github.com/Arjunrajan3759/GeoGuard_Harness`.
 
 ## Current status
 
-Phases 0 through 8 are implemented, including the strict semantic tool dispatcher, audited command-building flow, CLI serve, seeded simulation, and scripted A/B evaluation. Release hardening remains Phase 9 work. There is no hardware actuation. `go run ./cmd/geoguard demo` becomes available in later phases.
+Phases 0 through 9 are implemented. The harness provides immutable geometry, strict semantic tools, audited command validation, stdio/HTTP serving, seeded scripted evaluation, and release checks. No hardware actuation is performed. The release tag is created manually after committing the verified source.
+
+## Quick-start (from the repository root)
+
+```powershell
+git clone https://github.com/Arjunrajan3759/GeoGuard_Harness.git
+cd GeoGuard_Harness
+go run ./cmd/geoguard demo
+go run ./cmd/geoguard schemas
+go run ./cmd/geoguard eval --tasks 50 --seed 0
+```
+
+The demo reads `configs/demo.yaml` (synthetic **DEMO ONLY** calibration). It prints one successful response containing a command at `[0.5, 0, 0.46]` meters in `robot_base`, with explicit `WXYZ` quaternion order. Three JSONL audit records go to stderr. It computes a command for inspection; it does not send it to hardware. No Python, API key, LLM, or hardware driver is required to run these Go commands.
+
+`cmd/geoguard/demo.go` contains the executable example agent loop: discover capabilities, supply two semantic camera observations, check localization status, then request a preset move. Every error stops the loop without returning a command. `schemas` prints three sorted function-calling definitions with `name`, `description`, and `parameters`; use these tool definitions in your chosen agent framework, dispatch its semantic arguments through the service, and give structured failures back to the agent for correction. The example is scripted, not a model integration. Only the backend adapter handles raw output quaternion order.
 
 ## Development
 
@@ -18,7 +32,7 @@ make check
 
 This checks formatting, vet, lint, race tests, coverage (90% overall and 95% per kernel package), short fuzz targets when present, and build. `fmt` checks formatting without changing files; run `gofmt -w internal` to format changes.
 
-Only the standard library is used by the runtime kernel. Gonum v0.15.1 is a test-only dependency for independent Phase 1 parity checks (compatible with Go 1.22). The non-kernel config loader uses the permitted gopkg.in/yaml.v3 v3.0.1 dependency. Rapid will be added when its implementation phase uses it. `internal/testutil` is for tests only.
+Only the standard library is used by the runtime kernel. Gonum v0.15.1 is a test-only dependency for independent Phase 1 parity checks (compatible with Go 1.22). The non-kernel config loader uses the permitted gopkg.in/yaml.v3 v3.0.1 dependency. Rapid v1.2.0 is a test-only property-testing dependency. `internal/testutil` is for tests only.
 
 ## Conventions
 
@@ -226,4 +240,25 @@ Reports include completion counts, convention-error rates (>10 mm position OR >5
 
 Seed 0 with 50 tasks and 0.5 px noise completed all tasks: GeoGuard had 0 convention errors, caught 50/50 bad-grounding trials, and position mean/median/p95 were 1.123/1.097/1.956 mm. Each scripted mutant was measurably wrong on 50/50 tasks. These deliberately injected bugs demonstrate benchmark sensitivity, not real-model performance. The report states its full limitations.
 
-JSON excludes clock readings so repeated runs with identical parameters and Git provenance are byte-identical. Audit timing is discarded by the offline runner. Informational end-to-end triangulation-plus-command latency is measured separately in `reports/phase-8-benchmark.txt`; its benchmark includes request encoding, dispatcher validation, audit serialization, and backend output decoding. Configuration/scene construction is outside the timed loop. Percentiles use the nearest-rank definition; medians average the two central values for even samples.
+JSON excludes clock readings so repeated runs with identical parameters and Git provenance are byte-identical. Provenance excludes only the current invocation's .json/.md output files, preventing those outputs from dirtying their own next report; all other source changes remain visible. Audit timing is discarded by the offline runner. Informational end-to-end triangulation-plus-command latency is measured separately in `reports/phase-8-benchmark.txt`; its benchmark includes request encoding, dispatcher validation, audit serialization, and backend output decoding. Configuration/scene construction is outside the timed loop. Percentiles use the nearest-rank definition; medians average the two central values for even samples.
+
+
+## Phase 9 release checks
+
+The property suite in `internal/testutil` enforces at least 1,000 rapid cases for each of six groups (rotation, linear algebra, transform group, frame graph, camera/triangulation/gates, workspace/presets). The default seed is 2026 because rapid's seed 0 requests randomness. Both the CI command and local default are reproducible. Existing scipy/gonum parity tests remain independent references. The import-graph test runs `go list -deps -json` and rejects every nonstandard transitive kernel dependency outside the kernel allowlist; test-only dependencies are excluded from the runtime graph.
+
+```powershell
+go test ./internal/testutil -race -count=1 -rapid.checks=1000 -rapid.seed=2026
+go test ./internal/tools -race '-run=^$' '-fuzz=^FuzzDecode$' -fuzztime=60s -parallel=4
+go test ./internal/config -race '-run=^$' '-fuzz=^FuzzLoadConfig$' -fuzztime=60s -parallel=4
+go test ./internal/tools -race '-run=^$' '-fuzz=^FuzzDispatch$' -fuzztime=60s -parallel=4
+make check
+```
+
+Seed corpora live under each package's `testdata/fuzz`; a minimized rapid boundary case and a fixed exact-symmetry regression preserve the input cases. Strict pixel bounds are retained: an exactly represented point infinitesimally outside the image is rejected, even if it came from floating-point conversion of a boundary ray. No kernel clamping or tolerance relaxation is used. CI checks Go 1.22 and stable on Linux, including race/coverage, debug invariants, deterministic property seeds, short fuzzing, demo/schema/eval smoke tests, plus pinned lint tools. Hosted CI results become available after pushing; local checks do not claim a hosted run.
+
+## Limitations
+
+This is a geometry and validation harness, not perception, calibration, IK, collision checking, trajectory planning, or a robot safety controller. Wrong calibration and consistent-but-wrong pixels can pass geometry checks. A command passing workspace bounds is not proof that its path or orientation is physically safe. Real deployment needs measured calibration and application-specific planning and safety controls.
+
+Calibration fixtures and the demo are **DEMO ONLY**. Evaluation results measure disclosed scripted bugs on synthetic tasks; no real LLM or hardware performance is claimed. HTTP is a local tool transport with no built-in authentication/TLS; deployment access controls belong to the host application. All Go packages remain internal to this repository. Release `v0.1.0` is tagged only after the verified Phase 9 commit, using the manual commands supplied with the implementation.

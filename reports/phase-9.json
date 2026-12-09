@@ -1,0 +1,87 @@
+{
+  "tasks": 50,
+  "seed": 0,
+  "noise_px": 0.5,
+  "git_commit": "0220dfa8c49c202503b61d324f11ca88498ab0fa",
+  "working_tree_dirty": true,
+  "arms": [
+    {
+      "name": "geoguard",
+      "tasks": 50,
+      "completed": 50,
+      "convention_errors": 0,
+      "convention_error_rate": 0,
+      "position_error": {
+        "mean_mm": 1.123114971084646,
+        "median_mm": 1.0974046225797136,
+        "p95_mm": 1.956364360110466
+      },
+      "bad_grounding_caught": 50,
+      "caught_bad_grounding_rate": 1
+    },
+    {
+      "name": "reversed_transform",
+      "tasks": 50,
+      "completed": 50,
+      "convention_errors": 50,
+      "convention_error_rate": 1,
+      "position_error": {
+        "mean_mm": 974.2069037193224,
+        "median_mm": 994.715971160563,
+        "p95_mm": 1228.722430437953
+      },
+      "bad_grounding_caught": 0,
+      "caught_bad_grounding_rate": 0
+    },
+    {
+      "name": "swapped_quaternion_order",
+      "tasks": 50,
+      "completed": 50,
+      "convention_errors": 50,
+      "convention_error_rate": 1,
+      "position_error": {
+        "mean_mm": 1.1215982598895256,
+        "median_mm": 1.101856303062129,
+        "p95_mm": 1.9138875510115685
+      },
+      "bad_grounding_caught": 0,
+      "caught_bad_grounding_rate": 0
+    },
+    {
+      "name": "wrong_frame",
+      "tasks": 50,
+      "completed": 50,
+      "convention_errors": 50,
+      "convention_error_rate": 1,
+      "position_error": {
+        "mean_mm": 1289.5027759477466,
+        "median_mm": 1323.8889833755816,
+        "p95_mm": 1735.3040549215261
+      },
+      "bad_grounding_caught": 0,
+      "caught_bad_grounding_rate": 0
+    },
+    {
+      "name": "degrees_radians",
+      "tasks": 50,
+      "completed": 50,
+      "convention_errors": 50,
+      "convention_error_rate": 1,
+      "position_error": {
+        "mean_mm": 1.1215982598895256,
+        "median_mm": 1.101856303062129,
+        "p95_mm": 1.9138875510115685
+      },
+      "bad_grounding_caught": 0,
+      "caught_bad_grounding_rate": 0
+    }
+  ],
+  "limitations": [
+    "These are scripted mutants, not a real LLM evaluation; no model, robot, or hardware was run.",
+    "All calibration is synthetic DEMO ONLY: three LookAt cameras with small seeded rig jitter, targets sampled with a 0.05 m workspace margin, and yaw sampled from 30, 45, 60, 90, 120, 150 degrees.",
+    "Baseline arms share correct ungated triangulation, then inject exactly one convention bug. They deliberately bypass production guards; they never emit backend commands.",
+    "Each paired bad-grounding trial displaces one random observation by exactly 60 px in a random image direction. Catch rates do not generalize to all grounding failures.",
+    "Convention errors mean position over 1 cm OR orientation over 5 degrees. Completion is reported separately; failures never count as successful correct predictions.",
+    "JSON excludes timestamps and wall-clock latency. The separate benchmark artifact records informational triangulate-plus-command p95 latency."
+  ]
+}

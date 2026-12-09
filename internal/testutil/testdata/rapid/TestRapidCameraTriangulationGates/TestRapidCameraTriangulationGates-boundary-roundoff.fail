@@ -1,0 +1,51 @@
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] [rapid] draw x_m: 0.8
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] [rapid] draw y_m: 0.4
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] [rapid] draw z_m: 0.7
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] [rapid] draw u_px: 1.125
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] [rapid] draw v_px: 1.4210854715202004e-14
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] [rapid] draw depth_m: 1.0001983642578125
+# 2026/12/09 09:05:01.988833 [TestRapidCameraTriangulationGates] PIXEL_OUT_OF_BOUNDS: pixel (1.1249999999999432,-2.842170943040401e-14) outside image [0,640) x [0,480); try supplying valid camera geometry and calibration
+# 
+v0.4.8#2036
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x3
+0x2000000000000
+0x0
+0x10000000000000
+0xde5ec9beb6be4
+0x2d
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x0
+0x10
+0xd000000000
