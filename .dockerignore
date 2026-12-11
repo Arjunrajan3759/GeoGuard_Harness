@@ -1,0 +1,10 @@
+.git
+.github
+**/__pycache__
+**/*.pyc
+coverage.*
+dist
+reports
+*.exe
+.env
+.env.*

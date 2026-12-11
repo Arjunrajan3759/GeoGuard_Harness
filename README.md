@@ -6,7 +6,57 @@ Module: `github.com/Arjunrajan3759/GeoGuard_Harness`.
 
 ## Current status
 
-Phases 0 through 13 are implemented; the optional real-model arm is infrastructure tested against a fake provider only. The harness provides immutable geometry, strict semantic tools, audited command validation, stdio/HTTP serving, seeded scripted evaluation, and release checks. No hardware actuation is performed. The release tag is created manually after committing the verified source.
+Phases 0 through 14 are implemented; Phase 15 distribution infrastructure is prepared with platform validation in CI. The optional real-model arm is infrastructure tested against a fake provider only. The harness provides immutable geometry, strict semantic tools, audited command validation, stdio/HTTP serving, seeded scripted evaluation, and release checks. No hardware actuation is performed. The release tag is created manually after committing the verified source.
+
+## Install
+
+| Option | Requirements | Command or instructions |
+|---|---|---|
+| Release archive | Windows, Linux or macOS; no Go or checkout | Download and verify below |
+| Go install | Go 1.22+, no checkout | `go install github.com/Arjunrajan3759/GeoGuard_Harness/cmd/geoguard@latest` |
+| Docker | Docker and source build context; no host Go | `docker build -t geoguard:local .` then `docker run --rm geoguard:local version` |
+| Source | Go 1.22+ and Git | `git clone https://github.com/Arjunrajan3759/GeoGuard_Harness.git` then `go build -trimpath ./cmd/geoguard` inside it |
+
+The module path is case-sensitive: preserve `Arjunrajan3759/GeoGuard_Harness`. Go 1.22+ is needed only for Go install/source builds. Add Go's bin directory to PATH for `go install`. Release archives require neither Go, Python, Git nor a checkout. Downloads below become available only after the maintainer publishes the release candidate; change the version for subsequent releases.
+
+Windows PowerShell (choose `arm64` instead of `amd64` on Windows ARM):
+
+```powershell
+$version = '0.3.0-rc1'; $arch = 'amd64'
+$base = "https://github.com/Arjunrajan3759/GeoGuard_Harness/releases/download/v$version"
+$archive = "geoguard_${version}_windows_${arch}.zip"
+Invoke-WebRequest "$base/$archive" -OutFile $archive
+Invoke-WebRequest "$base/checksums.txt" -OutFile checksums.txt
+$checksumLines = @(Get-Content checksums.txt | Where-Object { ($_ -split '\s+', 2)[1] -eq $archive })
+if ($checksumLines.Count -ne 1) { throw 'Missing or duplicate checksum' }
+if ((Get-FileHash -Algorithm SHA256 $archive).Hash -ne ($checksumLines[0] -split '\s+')[0]) { throw 'Checksum mismatch' }
+Expand-Archive -LiteralPath $archive -DestinationPath .\geoguard-install
+.\geoguard-install\geoguard.exe version
+.\geoguard-install\geoguard.exe demo
+```
+
+Linux/macOS Bash (detects Intel/AMD vs ARM):
+
+```bash
+set -eu
+version=0.3.0-rc1
+case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) exit 1 ;; esac
+case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) exit 1 ;; esac
+base="https://github.com/Arjunrajan3759/GeoGuard_Harness/releases/download/v$version"
+archive="geoguard_${version}_${os}_${arch}.tar.gz"
+curl -fLO "$base/$archive"
+curl -fLO "$base/checksums.txt"
+awk -v file="$archive" '$2 == file {print; found=1} END {if (!found) exit 1}' checksums.txt > selected-checksum.txt
+if [ "$os" = darwin ]; then shasum -a 256 -c selected-checksum.txt; else sha256sum -c selected-checksum.txt; fi
+mkdir -p geoguard-install
+tar -xzf "$archive" -C geoguard-install
+./geoguard-install/geoguard version
+./geoguard-install/geoguard demo
+```
+
+Add the extracted directory to PATH to use `geoguard version` and `geoguard demo` from anywhere. macOS archives are unsigned/not notarized; organizational Gatekeeper policy may require approval. Checksums detect corruption; they are not publisher signatures. See [installation and container details](docs/INSTALL.md) and [release instructions](docs/RELEASING.md).
+
+`demo` and `serve` use embedded **DEMO ONLY** calibration by default; `--config FILE` explicitly overrides it. Real setups must supply calibrated files. `geoguard config validate --config FILE` checks a configuration without starting a server; `geoguard schema export` exports the tool schemas (`schemas` remains an alias). `geoguard eval` runs 50 scripted tasks with seed 0 and writes reports under the current directory. All explicit paths are relative to the current directory unless absolute. No executable-location paths are assumed. Outside a checkout, eval records `build:COMMIT` (or `build:unknown`) and explicitly discloses unavailable worktree provenance; its dirty=false is not a claim about source cleanliness.
 
 ## Quick-start (from the repository root)
 
@@ -18,7 +68,7 @@ go run ./cmd/geoguard schemas
 go run ./cmd/geoguard eval --tasks 50 --seed 0
 ```
 
-The demo reads `configs/demo.yaml` (synthetic **DEMO ONLY** calibration). It prints one successful response containing a command at `[0.5, 0, 0.46]` meters in `robot_base`, with explicit `WXYZ` quaternion order. Three JSONL audit records go to stderr. It computes a command for inspection; it does not send it to hardware. No Python, API key, LLM, or hardware driver is required to run these Go commands.
+The demo embeds a byte-identical copy of `configs/demo.yaml` (synthetic **DEMO ONLY** calibration). It prints one successful response containing a command at `[0.5, 0, 0.46]` meters in `robot_base`, with explicit `WXYZ` quaternion order. Three JSONL audit records go to stderr. It computes a command for inspection; it does not send it to hardware. No Python, API key, LLM, or hardware driver is required to run these Go commands.
 
 `cmd/geoguard/demo.go` contains the executable example agent loop: discover capabilities, supply two semantic camera observations, check localization status, then request a preset move. Every error stops the loop without returning a command. `schemas` prints three sorted function-calling definitions with `name`, `description`, and `parameters`; use these tool definitions in your chosen agent framework, dispatch its semantic arguments through the service, and give structured failures back to the agent for correction. The example is scripted, not a model integration. Only the backend adapter handles raw output quaternion order.
 
@@ -66,43 +116,9 @@ Go tests strictly read the committed files. Future phases compare kernel outputs
 
 Implementation history: [Phases 0-6](docs/IMPLEMENTATION-0-6.md).
 
-## Phase 7 tools, audit, and serving
+## Tool service and audit
 
-`tools.New(config, auditLogger)` constructs the service. `Dispatch(ctx, toolName, argumentsJSON)` is the single call boundary; `TriangulateObject`, `BuildMoveCommand`, and `ListCapabilities` route through it. `DispatchEnvelope(ctx, bytes)` accepts the transport envelope `{"tool":"NAME","arguments":{...}}`. All public calls return structured Response values, with no Go error exposed to the agent. A failed/rejected response has no command pointer and no `backend_command` JSON key.
-
-Only semantic inputs are advertised. The decoder enforces exact case-sensitive field names, duplicate-key rejection, required fields, finite numeric types, no unknown fields/trailing data, valid UTF-8, 2?16 observations, and a 64 KiB complete transport payload. Typed decoding uses DisallowUnknownFields after token validation. Move requests explicitly require target_point, orientation_preset, z_offset_m, and yaw_adjust_deg; specify zero for an unused offset/yaw. Triangulation output_frame is optional and defaults to robot_base. Frame names must be configured frame IDs: the demo head camera's ID is head_cam and its optical frame is head_optical.
-
-Triangulation resolves extrinsics through the graph, intersects rays in robot_base, runs all four geometry gates, and converts the approved point to the requested output frame. Moves resolve a point into robot_base, apply the base-Z offset before workspace validation, resolve the configured preset with boundary degrees converted to radians, then call the checked backend exporter. Schema failures, geometry rejection, cancellation, recovered panics, response-serialization errors, and audit write failures discard commands. Runtime code does not chain transforms or expose raw quaternion inputs to the LLM.
-
-Capability output contains sorted camera/frame/preset names, workspace bounds, thresholds, and complete self-contained JSON Schemas under `capabilities`. Schemas use the draft 2020-12 dialect and a small typed keyword subset; tests independently validate the advertised sample requests against that emitted subset.
-
-One healthy-sink JSONL record is written per dispatcher call with UTC timestamp, tool, bounded input preview, output, status, error_type, gate outcomes, and duration_ms. Audit input previews are limited to 4 KiB. The audit writer is mutex-protected; writer failures/panics fail closed instead of releasing a command. A broken destination cannot guarantee persistence of its failed/partial write and is not retried as a duplicate event.
-
-From the repository root, use explicit calibration (the following file is synthetic DEMO ONLY):
-
-```powershell
-'{"tool":"list_capabilities","arguments":{}}' | go run ./cmd/geoguard serve --config configs/demo.yaml --audit "$env:TEMP/geoguard-audit.jsonl"
-```
-
-Stdio is one JSON envelope per line, one JSON response per line; stdout is reserved for responses. Oversized unterminated lines receive a structured rejection and end the stream to preserve framing. The processing timeout defaults to two seconds and is configurable; it does not impose a deadline on a user who has not yet supplied a complete stdin line. Stdio cancellation (including console interrupts) returns cleanly even with stdin open and idle. An already-accepted request finishes with its own processing timeout, emits its audit record and response, then the server stops without dispatching another request. The reader passes copied lines over an unbuffered channel. Shutdown does not wait for a reader blocked in caller-owned input or close that input; the reader can remain blocked until the input owner closes it or the process exits.
-
-HTTP accepts POST / with the same envelope and response shape:
-
-```powershell
-go run ./cmd/geoguard serve --config configs/demo.yaml --http 127.0.0.1:8080 --timeout 2s --audit "$env:TEMP/geoguard-audit.jsonl"
-```
-
-HTTP enforces the body limit (413), processing deadlines (503 with a structured error), and server read/header/write/idle timeouts. Incorrect methods/paths are rejected. Audit defaults to stderr if --audit is omitted. Ctrl+C triggers bounded HTTP shutdown. No hardware actuation is performed by either transport.
-
-Run the Phase 7 native fuzz gate:
-
-```powershell
-$env:CGO_ENABLED = "1"
-go test ./internal/tools -race -run='^$' -fuzz=FuzzDispatch -fuzztime=30s -parallel=4
-```
-
-Checked-in dispatcher fuzz seeds are under internal/tools/testdata/fuzz/FuzzDispatch. Verification covers 1,000 seeded adversarial requests, a 20-scene scripted pick through the dispatcher only (<2 mm command position error), residual-error self-correction, exact audit count, frame auto-resolution, panic/cancellation/audit-failure safety, schema samples, and stdio/HTTP parity and limits. These are scripted tests, not a real LLM or hardware trial. The final 30-second race fuzz run completed 92,611 executions with no escaping panic or command on failure.
-
+See [tool, serving, and audit documentation](docs/TOOLS.md). Standalone `geoguard serve` works with the embedded synthetic config; pass `--config FILE` for calibrated setups.
 
 ## Phase 8 seeded simulation and evaluation
 
@@ -128,7 +144,7 @@ JSON excludes clock readings so repeated runs with identical parameters and Git 
 The property suite in `internal/testutil` enforces at least 1,000 rapid cases for each of six groups (rotation, linear algebra, transform group, frame graph, camera/triangulation/gates, workspace/presets). The default seed is 2026 because rapid's seed 0 requests randomness. Both the CI command and local default are reproducible. Existing scipy/gonum parity tests remain independent references. The import-graph test runs `go list -deps -json` and rejects every nonstandard transitive kernel dependency outside the kernel allowlist; test-only dependencies are excluded from the runtime graph.
 
 ```powershell
-go test ./internal/testutil -race -count=1 -rapid.checks=1000 -rapid.seed=2026
+go test ./internal/testutil -race -count=1 '-rapid.checks=1000' '-rapid.seed=2026'
 go test ./internal/tools -race '-run=^$' '-fuzz=^FuzzDecode$' -fuzztime=60s -parallel=4
 go test ./internal/config -race '-run=^$' '-fuzz=^FuzzLoadConfig$' -fuzztime=60s -parallel=4
 go test ./internal/tools -race '-run=^$' '-fuzz=^FuzzDispatch$' -fuzztime=60s -parallel=4

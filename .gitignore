@@ -2,3 +2,5 @@
 /coverage.json
 *.exe
 __pycache__/
+
+/dist/

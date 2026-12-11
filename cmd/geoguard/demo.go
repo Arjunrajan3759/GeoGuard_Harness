@@ -3,13 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
-	"os"
 	"sort"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
-	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/config"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/gerr"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/tools"
 )
@@ -17,14 +16,16 @@ import (
 // runDemo is an executable scripted agent loop. Its observations belong only to
 // configs/demo.yaml (DEMO ONLY); it never contacts a model or actuates hardware.
 func runDemo(ctx context.Context, args []string, output, diagnostics io.Writer) error {
-	if len(args) != 0 {
-		return fmt.Errorf("demo accepts no arguments; try geoguard demo from the repository root")
-	}
-	data, err := os.ReadFile("configs/demo.yaml")
-	if err != nil {
+	flags := flag.NewFlagSet("demo", flag.ContinueOnError)
+	flags.SetOutput(diagnostics)
+	path := flags.String("config", "", "calibration YAML override; observations remain DEMO ONLY")
+	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	cfg, err := config.Load(data)
+	if flags.NArg() != 0 {
+		return fmt.Errorf("try geoguard demo [--config FILE]")
+	}
+	cfg, err := loadCLIConfig(*path)
 	if err != nil {
 		return err
 	}

@@ -21,3 +21,7 @@ fuzz-short:
 	$(PYTHON) tools/check.py fuzz-short
 check: fmt vet lint test cover fuzz-short
 	go build ./...
+
+.PHONY: release-check
+release-check:
+	$(PYTHON) tools/release_check.py

@@ -48,8 +48,8 @@ func TestDemoAndSchemaErrors(t *testing.T) {
 	if err := runDemo(context.Background(), []string{"extra"}, &out, &out); err == nil {
 		t.Fatal("extra args accepted")
 	}
-	if err := runDemo(context.Background(), nil, &out, &out); err == nil {
-		t.Fatal("missing root calibration accepted")
+	if err := runDemo(context.Background(), []string{"--config", "missing.yaml"}, &out, &out); err == nil {
+		t.Fatal("missing explicit calibration accepted")
 	}
 	if err := runSchemas(context.Background(), []string{"extra"}, &out); err == nil {
 		t.Fatal("extra schema args accepted")

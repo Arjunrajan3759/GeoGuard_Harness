@@ -56,3 +56,6 @@ Build Agent outcomes, opt-in OpenAI-compatible Chat Completions baseline/tools a
 
 ## Phase 14 - Tool usability for LLM clients
 Build descriptive tool/field schemas with discovery-localize-move guidance, object-only closure metadata and short actionable allowed-field/name diagnostics. Strict decoding, limits, geometry and command safety are unchanged. Gate: complete descriptions, old valid samples, rejection/message tests, unchanged fuzz targets and wording-independent replay scoring; make check under race.
+
+## Phase 15 - Portability and release engineering
+Build embedded DEMO ONLY defaults, standalone demo/serve/scripted eval, version/build metadata, config validation and schema export; six pure-Go release targets; reusable gated tag releases, archive checksums/local SBOMs, native smoke, non-root scratch container and install/release documentation. No tag, release or image publication is performed during implementation. Gate: Phase 15 in TESTS.md plus all earlier gates and make check on Windows/Linux.

@@ -17,7 +17,7 @@ import (
 func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) error {
 	flags := flag.NewFlagSet("eval", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
-	tasks := flags.Int("tasks", 0, "required task count, at least 50")
+	tasks := flags.Int("tasks", 50, "task count, at least 50")
 	seed := flags.Uint64("seed", 0, "explicit PCG scene seed")
 	noise := flags.Float64("noise-px", .5, "Gaussian pixel noise standard deviation")
 	prefix := flags.String("out", "reports/phase-8", "output prefix for .json and .md")
@@ -69,6 +69,9 @@ func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) 
 	if err != nil {
 		return err
 	}
+	if *replay == "" && strings.HasPrefix(report.GitCommit, "build:") {
+		report.Limitations = append(report.Limitations, "Working-tree provenance unavailable: standalone evaluation records the binary build commit; working_tree_dirty=false does not assert a clean source checkout.")
+	}
 	data, err := report.JSON()
 	if err != nil {
 		return err
@@ -93,7 +96,10 @@ func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) 
 func evaluationProvenance(ctx context.Context, prefix string) (string, bool, error) {
 	revision, err := exec.CommandContext(ctx, "git", "rev-parse", "HEAD").Output()
 	if err != nil {
-		return "", false, fmt.Errorf("git provenance: %w", err)
+		if ctx.Err() != nil {
+			return "", false, ctx.Err()
+		}
+		return "build:" + buildCommit(), false, nil
 	}
 	root, err := exec.CommandContext(ctx, "git", "rev-parse", "--show-toplevel").Output()
 	if err != nil {

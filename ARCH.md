@@ -121,3 +121,8 @@ internal/eval owns Agent, typed outcomes, deterministic scoring and reporting. i
 
 ## B25 Tool usability metadata
 internal/tools owns a shared description catalog, descriptive request schemas and bounded deterministic allowed-field/name diagnostics. CLI and optional LLM adapters export the same descriptions. Kernel code and eval scoring are unchanged; synthetic replay tests isolate diagnostic wording from outcome scoring.
+
+## B21 - Build and release engineering (Phase 15)
+internal/assets embeds a private immutable DEMO ONLY config copy; tests compare it to configs/demo.yaml. CLI configuration loading selects embedded defaults or explicit cwd-relative paths, without kernel filesystem calls. CLI version combines linker stamps and runtime/debug metadata; standalone evaluation falls back to labeled build provenance while checkout Git pathspec logic remains intact. No new runtime dependency or promoted public package.
+
+.goreleaser.yaml cross-builds six CGO-disabled targets, archives docs/calibration, generates SHA256 and local Syft SPDX SBOMs. tools/release_check.py backs make release-check; tools/smoke.py checks built executables from empty directories. check.yml is reusable and contains existing gates plus Linux/Windows make check, six-target compilation, native three-OS smoke, container smoke and GoReleaser snapshot checks. release.yml only handles v* tag pushes and depends on that workflow; only its final job may write release contents with GITHUB_TOKEN. Docker's multistage Go 1.22 build produces a scratch/non-root runtime; compose publishes HTTP only on host loopback. All generation/build/test tools are outside the runtime kernel.

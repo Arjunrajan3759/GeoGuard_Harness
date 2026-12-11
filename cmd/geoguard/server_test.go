@@ -162,7 +162,7 @@ func TestStdioLimitsErrorsAndCancellation(t *testing.T) {
 }
 func TestCLIConfigurationAndHTTPShutdown(t *testing.T) {
 	t.Parallel()
-	for _, args := range [][]string{nil, {"eval"}, {"serve"}, {"serve", "--unknown"}, {"serve", "--config", "missing.yaml"}, {"serve", "--config", "../../configs/demo.yaml", "--timeout", "0s"}, {"serve", "--config", "../../configs/demo.yaml", "extra"}, {"serve", "--config", "../../configs/demo.yaml", "--audit", "missing/path/audit.jsonl"}, {"serve", "--config", "../../configs/demo.yaml", "--http", "bad address"}} {
+	for _, args := range [][]string{nil, {"eval", "--tasks", "49"}, {"serve", "extra"}, {"serve", "--unknown"}, {"serve", "--config", "missing.yaml"}, {"serve", "--config", "../../configs/demo.yaml", "--timeout", "0s"}, {"serve", "--config", "../../configs/demo.yaml", "extra"}, {"serve", "--config", "../../configs/demo.yaml", "--audit", "missing/path/audit.jsonl"}, {"serve", "--config", "../../configs/demo.yaml", "--http", "bad address"}} {
 		if err := run(context.Background(), args, strings.NewReader(""), io.Discard, io.Discard); err == nil {
 			t.Fatalf("invalid CLI accepted %v", args)
 		}

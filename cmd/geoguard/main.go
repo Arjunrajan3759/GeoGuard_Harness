@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
-	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/config"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/tools"
 )
 
@@ -30,6 +29,19 @@ func main() {
 func run(ctx context.Context, args []string, input io.Reader, output, diagnostics io.Writer) (err error) {
 	if len(args) > 0 {
 		switch args[0] {
+		case "version", "--version":
+			if len(args) != 1 {
+				return fmt.Errorf("version accepts no arguments")
+			}
+			_, err := io.WriteString(output, buildVersion())
+			return err
+		case "config":
+			return validateConfig(ctx, args[1:], output, diagnostics)
+		case "schema":
+			if len(args) < 2 || args[1] != "export" {
+				return fmt.Errorf("try geoguard schema export")
+			}
+			return runSchemas(ctx, args[2:], output)
 		case "demo":
 			return runDemo(ctx, args[1:], output, diagnostics)
 		case "schemas":
@@ -40,26 +52,21 @@ func run(ctx context.Context, args []string, input io.Reader, output, diagnostic
 		return runEval(ctx, args[1:], output, diagnostics)
 	}
 	if len(args) == 0 || args[0] != "serve" {
-		return fmt.Errorf("expected demo, schemas, eval or serve; try geoguard demo")
+		return fmt.Errorf("expected version, demo, schema export, config validate, eval or serve; try geoguard demo")
 	}
 	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
-	path := flags.String("config", "", "required calibration YAML file")
+	path := flags.String("config", "", "calibration YAML override; default embedded DEMO ONLY")
 	address := flags.String("http", "", "optional HTTP listen address, e.g. 127.0.0.1:8080")
 	auditPath := flags.String("audit", "", "optional audit JSONL path; default stderr")
 	timeout := flags.Duration("timeout", 2*time.Second, "per-request processing timeout")
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
-	if *path == "" || flags.NArg() != 0 || *timeout <= 0 {
-		return fmt.Errorf("config is required, timeout must be positive, and positional arguments are forbidden; try serve --config PATH")
+	if flags.NArg() != 0 || *timeout <= 0 {
+		return fmt.Errorf("timeout must be positive, and positional arguments are forbidden; try serve --config PATH")
 	}
-	// #nosec G304 -- Explicit user-supplied CLI calibration file, never an LLM tool input.
-	data, err := os.ReadFile(*path)
-	if err != nil {
-		return fmt.Errorf("read config: %w", err)
-	}
-	cfg, err := config.Load(data)
+	cfg, err := loadCLIConfig(*path)
 	if err != nil {
 		return err
 	}

@@ -166,3 +166,16 @@ httptest fake provider must exercise baseline and tools arms, normal/bad observa
 
 ## Phase 14 - Tool usability for LLM clients
 Table tests require unknown fields to name the offending field and allowed tool/object fields; missing/wrong-type fields name the expected type. UNKNOWN_FRAME/CAMERA list configured names deterministically. Error messages stay <=512 bytes, omit body/scalar-value previews and redact oversized/control/credential-like names. All schema nodes have descriptions, including units/optional output-frame guidance; exported function descriptions share the tool catalog. Only objects emit additionalProperties:false. Every earlier valid sample still validates, all invalid/type/limit cases and unchanged fuzz targets still reject without commands. A synthetic replay fixture changes diagnostic text only, keeps status/code/outcomes fixed and yields byte-identical report JSON. Recorded transcripts are never rewritten.
+
+## Phase 15 - Portability and release engineering
+| Test | Pass criterion |
+|---|---|
+| Embedded assets | Config loads and is byte-identical to configs/demo.yaml; caller mutation cannot alter embedded data |
+| Version | Stable line under stamped/unset/build-info/devel cases; version and --version aliases; reject trailing args |
+| Standalone | demo and serve capabilities succeed from an empty temp cwd; scripted eval succeeds without Git and discloses build provenance |
+| Setup checks | config validate requires an explicit readable valid config; schema export matches existing schemas behavior |
+| Release builds | make release-check builds windows/linux/darwin x amd64/arm64 with CGO_ENABLED=0 and -trimpath |
+| CI/release | actionlint; GoReleaser v2 check and nonpublishing snapshot; all previous tests/coverage/fuzz gates and make check on Linux and Windows before release |
+| Native/container smoke | Built version/demo/stdio/schema pass on Ubuntu/Windows/macOS; scratch non-root image version/demo/stdio/schema pass on Ubuntu, no image push |
+| Packaging/docs | ZIP Windows/tar.gz others contain binary/license/readme/demo config; SHA256 and SPDX SBOMs; install/release commands, localhost Docker binding and immutable-tag withdrawal policy |
+No gate/tolerance is weakened. Unavailable local runtimes must be disclosed; hosted execution is not claimed without a run.

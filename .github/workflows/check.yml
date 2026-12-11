@@ -1,8 +1,9 @@
 name: GeoGuard checks
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -48,3 +49,94 @@ jobs:
       - run: go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
       - run: golangci-lint run
       - run: staticcheck ./...
+  release-builds:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: make release-check
+  binary-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: go build -trimpath -o "$RUNNER_TEMP/geoguard-smoke.exe" ./cmd/geoguard
+      - run: python tools/smoke.py "$RUNNER_TEMP/geoguard-smoke.exe"
+  container-smoke:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: docker build --tag geoguard:ci .
+      - run: python tools/smoke.py --docker geoguard:ci
+  full-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+      - run: go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+      - if: runner.os == 'Windows'
+        run: |
+          if ! command -v make >/dev/null 2>&1; then
+            choco install make --no-progress -y
+          fi
+      - run: make check
+  release-config:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - uses: anchore/sbom-action/download-syft@v0
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: check
+      - run: goreleaser release --snapshot --clean
