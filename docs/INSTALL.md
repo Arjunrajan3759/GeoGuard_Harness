@@ -4,6 +4,8 @@ The [README Install section](../README.md#install) contains release download and
 
 Targets: windows/linux/darwin, each amd64/arm64. Extract the binary anywhere; optional `configs/demo.yaml` is included for inspection and explicit overrides. Archives also contain LICENSE, README and installation/release docs. The DEMO ONLY calibration is synthetic and never appropriate as real robot calibration. No hardware is actuated.
 
+Archive names are `geoguard_VERSION_windows_ARCH.zip`, `geoguard_VERSION_linux_ARCH.tar.gz`, and `geoguard_VERSION_darwin_ARCH.tar.gz`; VERSION omits the tag's leading `v` (for example, `0.3.0-rc1`) and ARCH is `amd64` or `arm64`. The release's `checksums.txt` contains SHA256 checksums. These are the names used by the README download commands.
+
 ```bash
 geoguard version
 geoguard demo

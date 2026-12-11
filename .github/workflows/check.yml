@@ -134,9 +134,22 @@ jobs:
         with:
           go-version: stable
       - uses: anchore/sbom-action/download-syft@v0
-      - uses: goreleaser/goreleaser-action@v6
+        id: syft
+      - name: Verify Syft and expose its directory
+        env:
+          SYFT_COMMAND: ${{ steps.syft.outputs.cmd }}
+        run: |
+          "$SYFT_COMMAND" version
+          dirname "$SYFT_COMMAND" >> "$GITHUB_PATH"
+      - name: Validate GoReleaser configuration
+        uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: '~> v2'
           args: check
-      - run: goreleaser release --snapshot --clean
+      - name: Build release snapshot
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: release --snapshot --clean
