@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -49,6 +50,23 @@ func TestEvalIgnoresOnlyOwnReportFiles(t *testing.T) {
 		return data
 	}
 	first, second := runHelper(), runHelper()
+	t.Cleanup(func() {
+		if !t.Failed() {
+			return
+		}
+		command := exec.Command("git", "status", "--porcelain", "--untracked-files=all")
+		command.Dir = clone
+		status, statusErr := command.CombinedOutput()
+		t.Logf("git status --porcelain: %q (error: %v)", strings.Split(strings.TrimSuffix(string(status), "\n"), "\n"), statusErr)
+		t.Logf("ignored eval destinations: %q", []string{"reports/phase-8.json", "reports/phase-8.md"})
+		for i, data := range [][]byte{first, second} {
+			var provenance struct {
+				Dirty bool `json:"working_tree_dirty"`
+			}
+			decodeErr := json.Unmarshal(data, &provenance)
+			t.Logf("report %d computed dirty=%v (decode error: %v)", i+1, provenance.Dirty, decodeErr)
+		}
+	})
 	if !bytes.Equal(first, second) {
 		t.Fatal("evaluation outputs polluted their own Git provenance")
 	}
@@ -69,5 +87,17 @@ func TestEvalIgnoresOnlyOwnReportFiles(t *testing.T) {
 	}
 	if !report.Dirty {
 		t.Fatal("unrelated source dirtiness hidden")
+	}
+	if err := os.Remove(filepath.Join(clone, "unrelated-source.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(clone, "README.md"), []byte("tracked source change\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(runHelper(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if !report.Dirty {
+		t.Fatal("tracked source dirtiness hidden")
 	}
 }

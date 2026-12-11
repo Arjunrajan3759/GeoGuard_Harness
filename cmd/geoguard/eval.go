@@ -99,13 +99,17 @@ func evaluationProvenance(ctx context.Context, prefix string) (string, bool, err
 	if err != nil {
 		return "", false, fmt.Errorf("git root: %w", err)
 	}
+	canonicalRoot, err := resolveReportPath(strings.TrimSpace(string(root)))
+	if err != nil {
+		return "", false, err
+	}
 	arguments := []string{"status", "--porcelain", "--untracked-files=all", "--", ":/"}
 	for _, suffix := range []string{".json", ".md"} {
-		absolute, err := filepath.Abs(prefix + suffix)
+		absolute, err := resolveReportPath(prefix + suffix)
 		if err != nil {
 			return "", false, err
 		}
-		relative, err := filepath.Rel(strings.TrimSpace(string(root)), absolute)
+		relative, err := filepath.Rel(canonicalRoot, absolute)
 		if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 			continue
 		}
