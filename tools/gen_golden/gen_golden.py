@@ -51,7 +51,7 @@ def main():
         payload = dict(generator="python tools/gen_golden/gen_golden.py", seed=SEED,
                        numpy=np.__version__, scipy=scipy.__version__, cases=cases)
         (ROOT / (name + ".json")).write_text(
-            json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+            json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

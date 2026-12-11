@@ -16,4 +16,4 @@ def generate():
         ideal = cv2.undistortPoints(pixel, k, cvcoeff, criteria=(cv2.TERM_CRITERIA_COUNT | cv2.TERM_CRITERIA_EPS, 60, 1e-14))
         cases.append(dict(coefficients=coeff.tolist(), pixel=pixel.reshape(2).tolist(), ideal=ideal.reshape(2).tolist()))
     data = dict(generator="python tools/gen_golden/gen_golden.py --distortion-only", opencv=cv2.__version__, seed=11, coefficient_order="k1,k2,k3,p1,p2", cases=cases)
-    (Path(__file__).resolve().parents[2]/"testdata/golden/distortion.json").write_text(json.dumps(data, separators=(",", ":"))+"\n", encoding="utf-8")
+    (Path(__file__).resolve().parents[2]/"testdata/golden/distortion.json").write_text(json.dumps(data, separators=(",", ":"))+"\n", encoding="utf-8", newline="\n")

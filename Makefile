@@ -6,6 +6,7 @@ endif
 
 .PHONY: fmt vet lint test cover fuzz-short check
 fmt:
+	$(PYTHON) -m unittest discover -s tools -p "test_*.py"
 	$(PYTHON) tools/check.py fmt
 vet:
 	go vet ./...

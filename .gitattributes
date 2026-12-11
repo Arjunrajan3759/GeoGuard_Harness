@@ -1,4 +1,5 @@
 * text=auto eol=lf
+# Preserve binary exclusions; currently tracked files are all text.
 *.png binary
 *.jpg binary
 *.zip binary

@@ -8,20 +8,27 @@ def run(*args, capture=False):
     return subprocess.run(args, check=True, text=True, capture_output=capture).stdout
 
 
+def unformatted_go_files(root):
+    """Compare gofmt output byte-for-byte; never normalize or rewrite inputs."""
+    files = sorted(p for p in root.rglob("*.go") if ".git" not in p.parts)
+    return [str(p) for p in files if subprocess.run(
+        ["gofmt", str(p)], check=True, capture_output=True
+    ).stdout != p.read_bytes()]
+
+
 def main():
     mode = sys.argv[1]
     if mode == "fmt":
-        files = sorted(str(p) for p in Path(".").rglob("*.go") if ".git" not in p.parts)
-        output = run("gofmt", "-l", *files, capture=True) if files else ""
-        if output.strip():
-            sys.exit("Unformatted Go files:\n" + output)
+        files = unformatted_go_files(Path("."))
+        if files:
+            sys.exit("Unformatted Go files:\n" + "\n".join(files))
     elif mode == "cover":
         run("go", "test", "./...", "-race", "-count=1", "-coverprofile=coverage.out", "-covermode=atomic")
         output = run("go", "tool", "cover", "-func=coverage.out", capture=True)
         print(output, end="")
         # Count instrumented statements per package, including uncovered files.
         totals = {}
-        for line in Path("coverage.out").read_text().splitlines()[1:]:
+        for line in Path("coverage.out").read_text(encoding="utf-8").splitlines()[1:]:
             location, statements, count = line.split()
             package = location.rsplit("/", 1)[0].split("/internal/")[-1]
             covered, total = totals.get(package, (0, 0))

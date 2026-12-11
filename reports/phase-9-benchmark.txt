@@ -1,10 +1,10 @@
 Command: go test ./internal/eval -run=^$ -bench=. -benchtime=1000x -count=1
 Informational local Windows measurement; not a correctness gate.
 
-goos: windows
-goarch: amd64
-pkg: github.com/Arjunrajan3759/GeoGuard_Harness/internal/eval
-cpu: 12th Gen Intel(R) Core(TM) i5-1235U
-BenchmarkTriangulateAndCommand-12    	    1000	     44863 ns/op	       537.9 p95-us	   25404 B/op	     215 allocs/op
-PASS
-ok  	github.com/Arjunrajan3759/GeoGuard_Harness/internal/eval	4.599s
+goos: windows
+goarch: amd64
+pkg: github.com/Arjunrajan3759/GeoGuard_Harness/internal/eval
+cpu: 12th Gen Intel(R) Core(TM) i5-1235U
+BenchmarkTriangulateAndCommand-12    	    1000	     44863 ns/op	       537.9 p95-us	   25404 B/op	     215 allocs/op
+PASS
+ok  	github.com/Arjunrajan3759/GeoGuard_Harness/internal/eval	4.599s

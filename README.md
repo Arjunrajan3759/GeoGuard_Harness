@@ -233,3 +233,8 @@ Each run writes JSON/Markdown reports, a `.transcript.jsonl` and `.audit.jsonl`.
 Use `list_capabilities -> triangulate_object -> build_move_command`. Tool and field descriptions explain purpose, units and call order. Triangulation accepts observations plus optional output_frame only: omit output_frame unless needed, or copy an exact configured frame from capabilities. orientation_preset and yaw_adjust_deg belong to build_move_command, not triangulate_object. Never invent camera/frame names.
 
 Unknown-field errors now list allowed fields; missing/wrong-type errors state the expected type. Unknown frame/camera errors list valid configured names. Replies are short and omit request-body/value previews; large name sets direct clients to capabilities. Strict decoding, unknown-field rejection, bounds/limits and failed-call command suppression remain unchanged. Existing valid samples remain valid. Recorded transcripts are unchanged: replay uses typed outcomes, so revised diagnostic wording alone does not alter scoring. This is usability work, not evidence that a new real-model run performs better.
+
+
+## Contributing: line endings
+
+Git enforces LF text checkouts through .gitattributes, including Windows with core.autocrlf=true. Keep generated files LF as well. After updating an older working tree, save source files with LF or refresh the checkout after protecting local edits. The format check compares gofmt output to exact file bytes: CRLF and whitespace differences are failures, never silently ignored or rewritten. Binary exclusions remain explicit; no binary payloads are currently tracked.
