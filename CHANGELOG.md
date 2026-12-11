@@ -120,3 +120,18 @@ Product bug: Git expands the repository root to long names while Go can retain t
 Added short/long Windows path regressions, nonexistent destination tests and synthetic porcelain fixtures covering forward/backslashes and quoted names on every OS. The integration test retains clean-source/report-repeatability/untracked-dirt assertions and additionally requires tracked source edits to remain dirty. The actual short-TEMP failing invocation passes after the fix. No assertions or tolerances weakened; no commit or push made. Full make check results recorded after completion below.
 
 Validation: final make check exit 0 (exact fmt/Python regressions, vet, golangci-lint with 0 issues, staticcheck, full race suite, coverage thresholds at 91.1% overall, all short fuzz targets and build). Final targeted provenance/path race tests and CLI lint/vet/staticcheck also pass. Go 1.22.12 passes the combined shallow-clone/empty-HOME/autocrlf/short-TEMP reproduction after the fix. Added a portable symlink-alias regression alongside the Windows 8.3 regression. Hosted CI was not run.
+
+
+## Fix - Consistent Bash CI commands (2026-12-11)
+
+Set jobs.tests.defaults.run.shell to bash so Windows and Linux use the same command parser, preserving the existing Go/OS matrix, rapid counts/seed, race/debug/coverage gates and Linux-only fuzz selection. The reported hosted PowerShell failure split unquoted dotted rapid flags; the exact existing rapid command passes locally through Git Bash. Changed eval output to quoted "$RUNNER_TEMP/geoguard-eval" instead of interpolating runner.temp into shell source, preserving the destination on Linux and safely handling Windows backslashes, spaces and literal dollar signs.
+
+Audited every run step in the sole workflow, all Makefile recipes and every subprocess in tools/check.py. Other workflow/Makefile arguments use forward-slash paths and no shell-sensitive dotted flags, variable expansion or regexes. Python passes argument arrays with shell=False by default, so its ^/$ fuzz regexes and filenames bypass PowerShell/Bash parsing; no script/Makefile edits were needed. The Ubuntu lint job keeps its existing commands and shell behavior.
+
+Validation: actionlint and git diff --check pass. The exact seeded 1000-check rapid command passes under Windows Git Bash with --noprofile --norc -eo pipefail. The eval command writes both reports when RUNNER_TEMP is a native Windows path containing spaces and a literal dollar sign. Full make check result follows below. No tests/thresholds weakened, no runtime code changed, and no commit/push performed.
+
+Hosted Windows can still differ in runner image and Git Bash/MSYS, Go/Python/Git/MinGW versions and PATH/CGO settings; checkout depth, Git configuration and caches; TEMP/HOME paths, 8.3 aliases, long-path support, permissions/symlink availability, antivirus/file locking and machine load. Shell parity does not reproduce these environment differences. No hosted pass is claimed.
+
+Additional validation: the unchanged rapid command also passes through Git Bash with Go 1.22.12.
+
+Final validation: make check exit 0, including exact fmt/Python checks, vet, golangci-lint (0 issues), staticcheck, full race tests, coverage enforcement (91.0% overall; all kernel thresholds met), every short fuzz target and build. Final actionlint and git diff --check also pass.

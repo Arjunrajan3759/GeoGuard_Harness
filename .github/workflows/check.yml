@@ -7,6 +7,9 @@ permissions:
   contents: read
 jobs:
   tests:
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +35,7 @@ jobs:
       - run: go test -tags debug ./... -race -count=1
       - run: go run ./cmd/geoguard demo
       - run: go run ./cmd/geoguard schemas
-      - run: go run ./cmd/geoguard eval --tasks 50 --seed 0 --out "${{ runner.temp }}/geoguard-eval"
+      - run: go run ./cmd/geoguard eval --tasks 50 --seed 0 --out "$RUNNER_TEMP/geoguard-eval"
       - run: go build ./...
   lint:
     runs-on: ubuntu-latest
