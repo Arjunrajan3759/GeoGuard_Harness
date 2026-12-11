@@ -106,3 +106,15 @@ Offline:       [B17 Simulation Backend] [B18 Evaluation Harness] [B19 Test Suite
 4. **Gates before actuation**: the command builder cannot return a command unless all gates pass; the type system keeps `BackendCommand` nil on failure.
 5. **Structured, actionable errors** so the LLM can self-correct without the robot moving.
 6. **No linear-algebra dependency in the kernel**: 3x3 solves and symmetric eigenvalues are closed-form and verified against gonum in tests.
+
+## B21 Release boundary
+LICENSE, detailed limitations, portable CLI examples and dual-OS CI define deployment assumptions outside the kernel. No kernel dependencies change.
+
+## B22 Distorted optics
+internal/camera owns immutable Brown-Conrady coefficients and pure forward/inverse mapping. Config supplies validated coefficients; all tool rays call camera.Ray, so triangulation undistorts before intersection. OpenCV is manual-generation only, never a Go runtime dependency.
+
+## B23 Host capture registry
+internal/captures holds immutable per-capture transforms behind an RWMutex, bounded capacity and injected Clock. tools.NewWithCaptures injects this optional host-owned registry; New retains static-only behavior. Tool observations select snapshots without accepting transform math. audit records IDs and age for each snapshot actually used. No network/admin surface is added.
+
+## B24 Opt-in agent evaluation
+internal/eval owns Agent, typed outcomes, deterministic scoring and reporting. internal/eval/llmarm owns the optional HTTP adapter, budgets, prompts, redaction and transcript/replay adapters; it may import higher offline/tool packages but the kernel never imports it. CLI selects scripted default, explicitly enabled llm, or no-network replay. No model call occurs in package initialization or default evaluation; fake-server tests are the sole network fixtures.

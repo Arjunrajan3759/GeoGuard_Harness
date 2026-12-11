@@ -55,4 +55,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--distortion-only" in sys.argv:
+        from distortion import generate
+        generate()
+    else:
+        main()

@@ -14,6 +14,7 @@ import (
 // Intrinsics is an immutable pinhole camera calibration; its zero value is invalid.
 type Intrinsics struct {
 	frame                  geom.FrameID
+	distortion             Distortion
 	widthPx, heightPx      int
 	fxPx, fyPx, cxPx, cyPx float64
 }
@@ -74,6 +75,13 @@ func (c Intrinsics) Ray(uPx, vPx float64) (geom.Direction, error) {
 	if err := c.validatePixel(uPx, vPx); err != nil {
 		return geom.Direction{}, err
 	}
+	if c.distortion != (Distortion{}) {
+		x, y, err := c.Undistort(uPx, vPx)
+		if err != nil {
+			return geom.Direction{}, err
+		}
+		return geom.NewDirection(c.frame, geom.Vec3{x, y, 1})
+	}
 	return geom.NewDirection(c.frame, geom.Vec3{(uPx - c.cxPx) / c.fxPx, (vPx - c.cyPx) / c.fyPx, 1})
 }
 
@@ -89,6 +97,15 @@ func (c Intrinsics) Project(point geom.Point) (uPx, vPx float64, err error) {
 	p := point.CoordinatesM()
 	if p[2] <= 0 {
 		return 0, 0, failure(gerr.NegativeDepth, fmt.Sprintf("depth %g m is not positive", p[2]))
+	}
+	if c.distortion != (Distortion{}) {
+		x, y := c.distortion.forward(p[0]/p[2], p[1]/p[2])
+		uPx = c.fxPx*x + c.cxPx
+		vPx = c.fyPx*y + c.cyPx
+		if err = c.validatePixel(uPx, vPx); err != nil {
+			return 0, 0, err
+		}
+		return uPx, vPx, nil
 	}
 	uPx = c.fxPx*(p[0]/p[2]) + c.cxPx
 	vPx = c.fyPx*(p[1]/p[2]) + c.cyPx

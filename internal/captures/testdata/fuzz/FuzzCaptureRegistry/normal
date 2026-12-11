@@ -1,0 +1,5 @@
+go test fuzz v1
+string("capture")
+string("camera")
+int64(-100)
+int64(1000000000)

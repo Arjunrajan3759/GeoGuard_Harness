@@ -118,9 +118,10 @@ func walkJSON(decoder *json.Decoder, schema Schema, path string) error {
 
 // Observation is an LLM-supplied camera identifier and pixel coordinate.
 type Observation struct {
-	CameraID string  `json:"camera_id"`
-	UPx      float64 `json:"u_px"`
-	VPx      float64 `json:"v_px"`
+	CaptureID string  `json:"capture_id,omitempty"`
+	CameraID  string  `json:"camera_id"`
+	UPx       float64 `json:"u_px"`
+	VPx       float64 `json:"v_px"`
 }
 
 // TriangulateRequest contains semantic observations and an optional output frame.

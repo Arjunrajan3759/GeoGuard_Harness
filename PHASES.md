@@ -41,3 +41,15 @@ Complete phases in order. Each phase ends with its `TESTS.md` gate green (under 
 ## Phase 9 — Hardening, Docs & Release
 **Build:** Expanded `rapid` properties (>= 1,000 cases per invariant), native fuzz targets (decoder, config loader, tool dispatcher), coverage thresholds, import-graph test, `-race` in CI, README quick-start, example agent loop with a function-calling schema export, limitations section, `go vet`/lint clean, version tag `v0.1.0`, optional `Dockerfile`.
 **Output:** Full `TESTS.md` gate suite green; quick-start verified from a clean checkout.
+
+## Phase 10 - Release hygiene
+Build: canonical module ownership, MIT license, portable quick-start, explicit security/limitations and Windows/Linux race CI. Gate: build, no unresolved module placeholders, license, local command smoke tests, valid workflow and all previous checks.
+
+## Phase 11 - Lens distortion
+Build optional immutable Brown-Conrady intrinsics, strict YAML coefficients, bounded Newton undistortion, forward projection and OpenCV golden references. Gate: zero-model bit parity, 1000 round trips/golden cases within 1e-6 px, distorted triangulation <1e-6 m, typed failures and prior gates.
+
+## Phase 12 - Dynamic per-capture extrinsics
+Build a bounded RWMutex capture registry with injectable clock, host-only registration, optional observation capture_id, snapshot-specific extrinsics and capture audit metadata. Gate: 20 moving poses recover <1e-6 m and static assumptions fail >1 cm, expiry/mismatch/unknown typed failures never actuate, concurrency/schema/audit tests and all earlier gates.
+
+## Phase 13 - Optional real-model evaluation infrastructure
+Build Agent outcomes, opt-in OpenAI-compatible Chat Completions baseline/tools adapters, shared resource caps, redacted JSONL exchange/outcome transcripts and deterministic offline replay. Fake-server tests only; no key or real-model call is permitted during implementation, CI or default checks. Gate: both arms e2e, credential absence in artifacts/errors, cap enforcement, scored malformed outputs, replay byte parity, previous gates and enforced coverage.

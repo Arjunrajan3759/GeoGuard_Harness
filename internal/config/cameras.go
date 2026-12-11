@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/camera"
 )
@@ -48,6 +49,28 @@ func (c *Config) loadCameras(specs []cameraSpec) error {
 		calibration, err := camera.NewIntrinsics(spec.FrameID, *intrinsic.WidthPx, *intrinsic.HeightPx, values[0], values[1], values[2], values[3])
 		if err != nil {
 			return bad(path+".intrinsics", err.Error())
+		}
+		if spec.Distortion != nil {
+			d := spec.Distortion
+			names := [5]string{"k1", "k2", "k3", "p1", "p2"}
+			values := [5]float64{d.K1, d.K2, d.K3, d.P1, d.P2}
+			for j, v := range values {
+				limit := 1.0
+				if j >= 3 {
+					limit = .1
+				}
+				if (math.IsNaN(v) || math.IsInf(v, 0)) || v < -limit || v > limit {
+					return bad(path+".distortion."+names[j], "coefficient outside supported finite range")
+				}
+			}
+			model, err := camera.NewDistortion(d.K1, d.K2, d.K3, d.P1, d.P2)
+			if err != nil {
+				return bad(path+".distortion", err.Error())
+			}
+			calibration, err = calibration.WithDistortion(model)
+			if err != nil {
+				return bad(path+".distortion", err.Error())
+			}
 		}
 		c.cameras[spec.ID] = calibration
 	}

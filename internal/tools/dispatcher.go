@@ -9,6 +9,7 @@ import (
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/camera"
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/captures"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/config"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/frames"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/gates"
@@ -23,6 +24,7 @@ type handler func(context.Context, []byte) Response
 // Dispatcher is an immutable configured tool service. Its graph and audit sink
 // provide their own synchronization. Construct with New; zero value fails closed.
 type Dispatcher struct {
+	captures   *captures.Registry
 	graph      *frames.Graph
 	cameras    map[string]camera.Intrinsics
 	workspace  safety.Workspace
@@ -96,7 +98,7 @@ func (d *Dispatcher) dispatch(ctx context.Context, name string, input []byte, pr
 				output = []byte("null")
 			}
 		}
-		record := audit.Record{Timestamp: started.UTC(), Tool: name, Input: preview(input, 4096), Output: output, Status: response.Status(), DurationMS: float64(time.Since(started).Nanoseconds()) / 1e6, Gates: response.gates}
+		record := audit.Record{Timestamp: started.UTC(), Tool: name, Input: preview(input, 4096), Output: output, Status: response.Status(), DurationMS: float64(time.Since(started).Nanoseconds()) / 1e6, Gates: response.gates, Captures: response.captures}
 		if e := response.Failure(); e != nil {
 			record.ErrorType = e.Code
 		}

@@ -8,6 +8,14 @@ type Code string
 
 // Stable failure codes from SPECS.md section 8.
 const (
+	LLMTransportError        Code = "LLM_TRANSPORT_ERROR"
+	LLMProtocolError         Code = "LLM_PROTOCOL_ERROR"
+	LLMBudgetExceeded        Code = "LLM_BUDGET_EXCEEDED"
+	LLMConfigurationError    Code = "LLM_CONFIGURATION_ERROR"
+	UnknownCapture           Code = "UNKNOWN_CAPTURE"
+	StaleCapture             Code = "STALE_CAPTURE"
+	CaptureCameraMismatch    Code = "CAPTURE_CAMERA_MISMATCH"
+	DistortionNonConvergence Code = "DISTORTION_NON_CONVERGENCE"
 	InsufficientViews        Code = "INSUFFICIENT_VIEWS"
 	UnknownCamera            Code = "UNKNOWN_CAMERA"
 	UnknownFrame             Code = "UNKNOWN_FRAME"

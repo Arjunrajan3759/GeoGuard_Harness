@@ -20,8 +20,16 @@ type GateOutcome struct {
 	CameraID string    `json:"camera_id,omitempty"`
 }
 
+// CaptureUse identifies the snapshot used, with age in milliseconds.
+type CaptureUse struct {
+	CaptureID string  `json:"capture_id"`
+	CameraID  string  `json:"camera_id"`
+	AgeMS     float64 `json:"age_ms"`
+}
+
 // Record is the one-line audit envelope for a dispatcher call.
 type Record struct {
+	Captures   []CaptureUse    `json:"captures,omitempty"`
 	Timestamp  time.Time       `json:"timestamp"`
 	Tool       string          `json:"tool"`
 	Input      string          `json:"input"`

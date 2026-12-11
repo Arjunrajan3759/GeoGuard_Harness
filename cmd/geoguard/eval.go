@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/eval"
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/eval/llmarm"
 )
 
 func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) error {
@@ -20,17 +21,51 @@ func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) 
 	seed := flags.Uint64("seed", 0, "explicit PCG scene seed")
 	noise := flags.Float64("noise-px", .5, "Gaussian pixel noise standard deviation")
 	prefix := flags.String("out", "reports/phase-8", "output prefix for .json and .md")
+	arm := flags.String("arm", "scripted", "scripted default or explicit llm")
+	replay := flags.String("replay", "", "offline transcript to re-score without network")
+	transcript := flags.String("transcript", "", "new private transcript path; defaults to OUT.transcript.jsonl")
+	turns := flags.Int("max-turns", 8, "maximum provider turns per trial")
+	tokens := flags.Int64("max-tokens", 100000, "shared conservative token reservation cap")
+	cost := flags.Float64("max-cost-usd", 1, "shared conservative USD reservation cap")
+	outputTokens := flags.Int("max-output-tokens", 512, "maximum requested output tokens per turn")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	if *tasks < 50 || *prefix == "" || flags.NArg() != 0 {
+	if (*tasks < 50 && *replay == "") || *prefix == "" || flags.NArg() != 0 || (*arm != "scripted" && *arm != "llm") {
 		return fmt.Errorf("try eval --tasks 50 --seed 0 --out reports/phase-8")
 	}
-	revision, dirty, err := evaluationProvenance(ctx, *prefix)
-	if err != nil {
-		return err
+	visited := make(map[string]bool)
+	flags.Visit(func(f *flag.Flag) { visited[f.Name] = true })
+	if (*arm == "llm" || *replay != "") && !visited["out"] {
+		*prefix = "reports/real-llm"
 	}
-	report, err := eval.Run(ctx, eval.Options{Tasks: *tasks, Seed: *seed, NoisePx: *noise, GitCommit: revision, Dirty: dirty})
+	var report eval.Report
+	var err error
+	if *replay != "" {
+		for _, name := range []string{"tasks", "seed", "noise-px", "transcript", "max-turns", "max-tokens", "max-cost-usd", "max-output-tokens"} {
+			if visited[name] {
+				return fmt.Errorf("replay uses recorded settings; try only --replay and --out")
+			}
+		}
+		report, err = replayModelEvaluation(ctx, *replay)
+	} else {
+		revision, dirty, provenanceErr := evaluationProvenance(ctx, *prefix)
+		if provenanceErr != nil {
+			return provenanceErr
+		}
+		options := eval.Options{Tasks: *tasks, Seed: *seed, NoisePx: *noise, GitCommit: revision, Dirty: dirty}
+		if *arm == "llm" {
+			report, err = runModelEvaluation(ctx, options, *prefix, *transcript, llmarm.Limits{MaxTurns: *turns, MaxTokens: *tokens, MaxCostUSD: *cost, OutputTokens: *outputTokens})
+		} else {
+			for _, name := range []string{"transcript", "max-turns", "max-tokens", "max-cost-usd", "max-output-tokens"} {
+				if visited[name] {
+					return fmt.Errorf("model options require --arm llm")
+				}
+			}
+			report, err = eval.Run(ctx, options)
+		}
+	}
+
 	if err != nil {
 		return err
 	}

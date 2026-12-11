@@ -21,6 +21,7 @@ type PointData struct {
 // Response extends the existing typed result foundation with read-only tool payloads.
 // Private fields and serialization ensure failed/rejected responses omit commands.
 type Response struct {
+	captures                  []audit.CaptureUse
 	result                    Result[backend.BackendCommand]
 	point                     *PointData
 	maxResidualM, minAngleDeg float64

@@ -1,0 +1,122 @@
+## Phase 0 result foundation
+
+`internal/gerr` defines all 17 stable error codes, wrapped-error extraction, and statuses. Diagnostic `Details map[string]any` is the explicit error-model exception to typed kernel APIs.
+
+`internal/tools.Result[C]` is a minimal typed container with private fields. Failed and rejected constructors cannot receive a command; its zero value fails closed. The generic command slot keeps backend commands out of the kernel. The Phase 7 Response wraps this foundation for typed tool payloads and JSON serialization; failed/rejected output never includes backend_command.
+
+See [PHASES.md](PHASES.md), [TESTS.md](TESTS.md), [ARCH.md](ARCH.md), and [SPECS.md](SPECS.md) for the full plan. This harness is not perception, calibration, motion planning, or IK, and cannot detect every consistent-but-wrong observation or calibration.
+
+## Phase 1 algebra and rotations
+
+`internal/geom` provides value-based `Vec3` and `Mat3`, partial-pivot linear solves, closed-form symmetric eigenvalues, and immutable canonical rotations. Vectors and matrices are untagged algebra building blocks; use the Phase 2 frame-tagged primitives for positions, directions, and poses. Raw arithmetic follows IEEE 754; normalization, solve, eigenvalue, and rotation import boundaries reject invalid inputs with typed errors.
+
+`RotationFromQuat` and `Quat` always require an explicit typed order, `geom.WXYZ` or `geom.XYZW`; zero and unknown orders fail. Internal storage is WXYZ with nonnegative W. At exact W=0 the first nonzero vector component is positive, resolving the 180-degree double cover. Signed zeros are canonicalized. A zero-value `Rotation` deliberately denotes identity; an explicitly supplied zero quaternion is rejected.
+
+`a.Mul(b)` means matrix product A*B: b acts first on column vectors. Euler import is boundary roll/pitch/yaw in degrees with Rz*Ry*Rx; `AngleTo` returns radians. Rotation imports validate inputs, while group operations preserve the invariant without rechecking SO(3) matrices in release hot paths.
+
+For a full race-tested debug run with extra internal rotation matrix invariants:
+
+```powershell
+$env:CGO_ENABLED = "1"
+go test -tags debug ./... -race -count=1
+```
+
+Phase 1 tests compare all 1,000 scipy rotation fixtures, 1,000 seeded rotation property cases, 1,000 well-conditioned solves, and 1,000 PSD eigenvalue cases with independent gonum results. A further 1,000 seeded bases test repeated and closely spaced eigenvalues in four spectra per basis. The eigensolver refines its isolated cubic root through an algebraic 2x2 projection to retain accuracy near repeated eigenvalues; it uses no iterative solver or external runtime library.
+
+## Phase 2 frame-tagged geometry
+
+`Point`, `Direction`, `Pose`, and `RigidTransform` have private fields, validated constructors, and value-returning accessors. `NewPoint(frame, xM, yM, zM)` takes finite meter coordinates. `NewDirection(frame, vector)` normalizes a finite nonzero vector. `NewPose(point, rotation)` derives the common frame from the point; its rotation maps object-local axes into that frame. Empty/blank frame IDs and uninitialized framed values are rejected by operations.
+
+`NewRigidTransform(target, source, translationM, rotation)` constructs TTargetFromSource: p_target = R*p_source + t. `Compose(other)` applies other first and requires its target to equal the receiver's source. `ApplyPoint`, `ApplyDirection`, and `ApplyPose` require source-frame inputs and return target-frame values. Frame mismatches return `FRAME_MISMATCH` with both IDs and a retry hint. Directions ignore translation.
+
+Constructors, `Inverse`, `Compose`, apply methods, `Matrix`, and `RigidTransformFromMatrix` return errors where validation or finite-range arithmetic can fail. In particular, `Inverse` and `Matrix` use `(value, error)` signatures rather than the no-error planning sketches, so an invalid zero-value transform cannot silently become usable geometry. A zero-value `Rotation` remains a valid identity, as established in Phase 1.
+
+Homogeneous matrices are fixed-size `[4][4]float64` arrays acting on column vectors, with translations in meters. Imports require explicit target/source IDs, finite entries, proper rotation at the existing 1e-9 tolerance, and an exact bottom row `[0,0,0,1]`. No kernel output is rounded.
+
+Phase 2 tests check 1,000 seeded random chains and all 1,000 scipy transform fixtures, including inverse/composition matrices, transformed points, direction invariants, pose transformations, immutable accessors, and typed rejection of mismatched frames, invalid inputs, and overflow. The Phase 3 graph resolves paths between these frame-tagged values automatically.
+
+## Phase 3 frame graph
+
+`internal/frames.Graph` stores calibrated transforms and their inverses atomically. Use `frames.New()` or a zero-value Graph; do not copy the graph after first use. `Register(tTargetFromSource)` rejects conflicting direct pairs and inconsistent cycles before mutating graph state. An identity self-transform can establish an isolated frame.
+
+`Get(target, source)` returns TTargetFromSource via shortest unweighted BFS. Sorted neighbors make equal-length path selection deterministic. Known same-frame queries return identity; unknown frames return `UNKNOWN_FRAME`, and disconnected frames return `NO_TRANSFORM_PATH`. The graph never invents frame IDs. `Frames()` returns a sorted independent copy.
+
+`TransformPoint(target, point)`, `TransformDirection(target, direction)`, and `TransformPose(target, pose)` resolve their input frame automatically and reuse the tested rigid-transform operations. Positions remain in meters; directions remain unit vectors and ignore translation.
+
+A `sync.RWMutex` protects adjacency and path caches. Cache hits use a read lock; misses recheck under an exclusive lock, preventing publication of stale paths during registration. All successful additions invalidate cached paths. Failed registrations and identical duplicates leave graph state unchanged. Direct duplicates are compared at 1e-9 meters/radians; new cycle edges must agree within the TESTS.md 1e-6 meters/radians bounds. No transform-replacement API is provided.
+
+Phase 3 tests cover 100 seeded ten-frame trees (including depth eight), all frame pairs before and after consistent cycle additions, deterministic equal-length path choices, cache invalidation on shorter paths and component connections, typed failures, and 32 concurrent readers while one writer adds 100 transforms under the race detector.
+
+## Phase 4 cameras and configuration
+
+`camera.NewIntrinsics(frame, widthPx, heightPx, fxPx, fyPx, cxPx, cyPx)` creates immutable pinhole intrinsics. `Ray(uPx, vPx)` returns an optical-frame unit direction; `Project(point)` returns pixel coordinates for a positive-depth point in that optical frame. The valid image domain is `[0,widthPx) x [0,heightPx)`; out-of-image and non-finite input return typed errors. `RayInFrame(graph, target, uPx, vPx)` returns the camera origin in target-frame meters and its unit ray using one graph transform snapshot.
+
+`camera.LookAt(cameraFrame, eye, target, up)` constructs TWorldFromCamera from frame-tagged meter positions and a world-up direction. Optical +z faces the target, +x points right, and +y points down. It rejects coincident eye/target, parallel up/view, and mismatched frames.
+
+Read a YAML file outside the kernel, then pass its bytes to `config.Load`. See [configs/demo.yaml](configs/demo.yaml) for the complete schema. Required sections are `frames`, `cameras`, `workspace`, `thresholds`, `presets`, and `backend`. Camera IDs and preset names must be unique; all frames must connect to `robot_base`. Frame quaternions require explicit `order: WXYZ` or `order: XYZW` and four `values`. Calibration is never inferred from defaults.
+
+The loader uses typed decoding with `KnownFields(true)` plus a schema pass that reports precise field paths, such as `cameras[0].intrinsics.fx_px`. It rejects missing values, unknown/duplicate keys, incorrect scalar types, non-finite numbers, trailing documents, aliases, and custom YAML tags. Input is capped at 1 MiB with a 64-level schema traversal bound. Failure returns a nil config and `CONFIG_ERROR`. Threshold degrees and preset Euler degrees are converted to SI/canonical rotations on import; the Phase 5 gates consume explicit SI thresholds, and Phase 6 safety/preset/backend components consume the validated settings. Phase 7 provides the tool-layer orchestration.
+
+The synthetic **DEMO ONLY** extrinsics are generated by tested Go LookAt code, never used as real calibration:
+
+```powershell
+go run tools/gen_demo/main.go
+```
+
+This manual generator is excluded from ordinary package builds. Tests load the checked-in YAML and verify that the workspace center has positive depth and lands at `(320,240)` in both images. The fixture's rotations also match fresh LookAt constructions. Regeneration is byte-identical.
+
+Run the Phase 4 configuration fuzz gate explicitly:
+
+```powershell
+$env:CGO_ENABLED = "1"
+go test ./internal/config -race -run='^$' -fuzz=FuzzLoadConfig -fuzztime=20s -parallel=4
+```
+
+Seed corpus files are checked in under `internal/config/testdata/fuzz/FuzzLoadConfig`. `make check` discovers this target and runs its shorter smoke test automatically.
+
+## Phase 5 triangulation and gates
+
+`triangulate.NewRay(cameraID, tCommonFromCamera, opticalDirection)` validates an observation and retains the inverse extrinsic for true optical-depth diagnostics. Build the optical direction with the calibrated camera's `Ray`, and resolve the extrinsic through the frame graph. Every observation must use the same common output frame, with a distinct camera ID.
+
+`triangulate.Intersect(rays)` solves the multi-view least-squares line intersection for two or more rays. It uses the symmetric 3x3 normal matrix, the existing closed-form eigenvalue solver for conditioning, and a centered partial-pivot solve. A sorted copy of the rays makes accumulation and diagnostics independent of input order. Invalid, singular, or overflowing geometry returns typed errors.
+
+The immutable result contains a framed meter point, condition number, perpendicular per-line residuals in meters, actual camera optical z depths in meters, and acute pairwise line angles in radians. Nearly antiparallel rays therefore have near-zero triangulation angle. Diagnostic slices are copied on access. A finite intersection is an estimate, not a gate approval.
+
+Create `gates.NewLimits(maxConditionNumber, minAngleRad, maxResidualM)` using the loaded configuration's SI thresholds, then call `limits.Check(result)`. It evaluates all four gates and returns an immutable report plus the first failure in condition/angle/residual/positive-depth order. Gate errors contain the measured value, threshold, and retry hint; depth errors identify the camera. The default specification values are 1e4, 5 degrees converted to radians, and 0.015 m, supplied explicitly rather than silently assumed.
+
+The Phase 5 test runs produced these results with fixed PCG seeds:
+
+| Test | Measured result |
+|---|---|
+| Noise-free, 500 scenes with 2?4 cameras | Maximum error 3.5548814218e-15 m; 0 false rejects |
+| 0.5 px Gaussian noise, 500 paired trials | Median 1.565949 mm with 2 cameras; 1.117257 mm with 3 |
+| Exactly 60 px perturbation in one random view, 500 three-camera trials | Residual gate caught 500/500 |
+| Gonum normal solve and eigenvalue conditioning parity | Passed 1e-8 relative tolerance |
+
+Noise trials use synthetic wide-baseline rigs with every baseline >=0.3 m; noise-free scenes include all workspace corners and other boundary points. The three-view catch result applies to that tested distribution. A separate passing limitation test demonstrates that a wrong two-view epipolar match can produce consistent, positive-depth geometry and evade these gates. Geometry cannot validate semantic feature identity or consistently wrong calibration.
+
+Run the measured Phase 5 tests directly:
+
+```powershell
+$env:CGO_ENABLED = "1"
+go test ./internal/triangulate ./internal/gates -race -count=1 -v
+```
+
+Synthetic scene/noise generation exists only in `_test.go` files; Phase 8 simulation/evaluation and release CLI demo and A/B evaluation remain later-phase work.
+
+## Phase 6 safety, presets, and backend export
+
+Construct `safety.NewWorkspace(xM, yM, zM)` from the loaded workspace's three `[2]float64` bounds. It validates an inclusive axis-aligned box in `robot_base`, with the configured minimum Z acting as table clearance. `Validate(point)` rejects wrong frames and any out-of-bounds coordinate without rounding or tolerance expansion. A `WORKSPACE_VIOLATION` identifies the axis, limit, and excess in meters when representable.
+
+`OffsetAndValidate(point, zOffsetM)` applies the meter offset along base +Z before checking the workspace. Resolve other frames through the graph first. A point below the table can be raised into the valid workspace; an offset that crosses the table or ceiling is rejected. Failure returns an invalid zero point.
+
+Construct `presets.New(cfg.Presets())` to copy configured canonical rotations into an immutable registry. `Resolve(name, yawRad)` returns Rz(yaw)*preset, with yaw explicitly in radians about base +Z. Names and unknown-name error suggestions are sorted. As specified by the configuration, `top_down_grasp` (roll 180 degrees) points tool +Z along base -Z; `side_grasp_front` (roll 90 degrees) points tool +Z along base -Y. Yaw preserves the top-down tool axis while changing its heading.
+
+`backend.Export(pose, workspace, cfg.BackendOrder())` requires an explicit typed order and a pose already in `robot_base`. It returns an immutable `*BackendCommand`, or nil with a typed error. It validates the precise position, rounds position to four decimal places and quaternion components to six, then checks the rounded position as well. A target cannot be rounded back into acceptance, and a rounded coordinate cannot cross a non-decimal-aligned workspace bound.
+
+Only the backend rounds geometry. Wire quaternion components are quantized and are not renormalized after rounding; the test robot parser normalizes them when interpreting rotation. Tests isolate component-order recovery using exactly representable nonsymmetric components, and separately verify arbitrary-rotation quantization. WXYZ/XYZW outputs are exact permutations, and JSON always echoes the selected `quaternion_order`. The invalid zero command cannot serialize as valid geometry. There are no hardware drivers or actuation calls.
+
+The adapter performs workspace checks but does not replace triangulation gates or tool schema validation. Phase 7 orchestrates those checks, frame resolution, offsets, preset selection, status handling, and export. Existing typed tool-result constructors were tested with BackendCommand: failed/rejected results carry no command.
+
+Phase 6 verification includes all eight workspace corners, 1e-6 m violations on every axis/side, 1,000 seeded unsafe-target rejections with nil backend commands, table-offset ordering, preset axes/base yaw, unknown presets, explicit order and opposite-parser checks, quantization, rounded-boundary rejection, and the configured demo data flowing through the separate components.
+

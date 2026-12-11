@@ -20,6 +20,9 @@ func checkShape(node *yaml.Node, kind reflect.Type, path string, depth int) erro
 	for kind.Kind() == reflect.Pointer {
 		kind = kind.Elem()
 	}
+	if node.Tag == "!!null" && strings.Contains(path, ".distortion") {
+		return bad(path, "distortion requires a mapping with finite numeric coefficients")
+	}
 	if node.Tag == "!!null" {
 		return nil
 	} // Required nil values are diagnosed by semantic validation.

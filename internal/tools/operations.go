@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/backend"
@@ -12,7 +13,9 @@ import (
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/triangulate"
 )
 
-func (d *Dispatcher) triangulate(ctx context.Context, input []byte) Response {
+func (d *Dispatcher) triangulate(ctx context.Context, input []byte) (response Response) {
+	var uses []audit.CaptureUse
+	defer func() { response.captures = uses }()
 	const name = "triangulate_object"
 	request, err := decode[TriangulateRequest](input, requestSchemas()[name])
 	if err != nil {
@@ -38,7 +41,19 @@ func (d *Dispatcher) triangulate(ctx context.Context, input []byte) Response {
 		if err != nil {
 			return failed(err, name, input)
 		}
-		transform, err := d.graph.Get("robot_base", calibration.Frame())
+		var transform geom.RigidTransform
+		if observation.CaptureID != "" {
+			if d.captures == nil {
+				return failed(&gerr.Error{Code: gerr.UnknownCapture, Message: fmt.Sprintf("capture %q unavailable; try host re-capture and a new capture_id", observation.CaptureID)}, name, input)
+			}
+			var age time.Duration
+			transform, age, err = d.captures.Get(observation.CaptureID, observation.CameraID)
+			if err == nil {
+				uses = append(uses, audit.CaptureUse{CaptureID: observation.CaptureID, CameraID: observation.CameraID, AgeMS: float64(age) / float64(time.Millisecond)})
+			}
+		} else {
+			transform, err = d.graph.Get("robot_base", calibration.Frame())
+		}
 		if err != nil {
 			return failed(err, name, input)
 		}

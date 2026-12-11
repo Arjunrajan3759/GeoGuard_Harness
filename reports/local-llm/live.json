@@ -1,0 +1,59 @@
+{
+  "kind": "real LLM",
+  "model": "LiquidAI1.2B",
+  "date": "2026-12-11T05:22:33Z",
+  "tasks": 50,
+  "seed": 0,
+  "noise_px": 0.5,
+  "git_commit": "d55a0bfadd3c4f635051267c6a8ea5c64ca885ca",
+  "working_tree_dirty": true,
+  "arms": [
+    {
+      "failures": 6,
+      "failure_rate": 0.12,
+      "error_classes": {
+        "malformed": 6,
+        "other": 44
+      },
+      "name": "real LLM baseline",
+      "tasks": 50,
+      "completed": 44,
+      "convention_errors": 44,
+      "convention_error_rate": 0.88,
+      "position_error": {
+        "mean_mm": 703.0845670827383,
+        "median_mm": 680.5279804737831,
+        "p95_mm": 987.1405135520042
+      },
+      "bad_grounding_caught": 0,
+      "caught_bad_grounding_rate": 0
+    },
+    {
+      "failures": 50,
+      "failure_rate": 1,
+      "error_classes": {
+        "abstained": 50
+      },
+      "name": "real LLM tools",
+      "tasks": 50,
+      "completed": 0,
+      "convention_errors": 0,
+      "convention_error_rate": 0,
+      "position_error": {
+        "mean_mm": 0,
+        "median_mm": 0,
+        "p95_mm": 0
+      },
+      "bad_grounding_caught": 0,
+      "caught_bad_grounding_rate": 0
+    }
+  ],
+  "limitations": [
+    "Real LLM protocol arm; fake-server tests are infrastructure validation, not real-model measurements. No code execution or hardware actuation.",
+    "Baseline direct numeric geometry from calibration text approximates an LLM doing its own geometry; tools arm receives semantic function schemas.",
+    "All calibration/scenes are synthetic DEMO ONLY. Same seeded normal observations and one 60 px wrong pick per task are used in both arms.",
+    "Failures and completions are reported separately. Convention rate counts wrong completed poses per attempted task; low completion is not evidence of correctness. Position statistics exclude failures.",
+    "Caught rate counts explicit abstentions or geometry-gate rejections on bad-pick trials, not arbitrary grounding safety. Error-class matches are heuristic, not causal attribution.",
+    "Token/cost reservations use conservative byte counts and user-supplied rates, not provider billing guarantees. Model variability prevents new live-run reproducibility; replay preserves the recorded run."
+  ]
+}

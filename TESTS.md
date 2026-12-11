@@ -151,3 +151,15 @@
 | Quick-start | `go run ./cmd/geoguard demo` from a clean clone prints a valid backend command |
 | Regression | All Phase 0–8 gates still pass |
 **Gate (project done):** every gate above green; results recorded in `CHANGELOG.md`.
+
+## Phase 10 - Release hygiene
+Gate: TestReleaseHygiene verifies MIT holder/year, limitations and security text and parses the two-OS/two-Go CI matrix. Source placeholder scan is empty; go build and portable quick-start smoke pass; make check under -race passes. Hosted CI is not claimed.
+
+## Phase 11 - Lens distortion
+Require zero-distortion Ray/Project bit parity, 1000 seeded realistic Project/Undistort round trips <=1e-6 px and OpenCV golden parity <=1e-6 px. Distorted noise-free triangulation error <1e-6 m. Reject nonfinite/extreme coefficients and non-convergent inverse with typed errors, never NaN. Config field paths and config fuzz remain strict; all earlier gates pass under race.
+
+## Phase 12 - Dynamic per-capture extrinsics
+Twenty seeded moving-camera poses recover independent truth <1e-6 m using snapshots; fixed extrinsics produce >1 cm error. UNKNOWN_CAPTURE, STALE_CAPTURE and CAPTURE_CAMERA_MISMATCH never carry commands. Registration is absent from schemas/capabilities and rejected by normal dispatch. capture_id is optional, nonempty string-only. Audit includes capture ID and snapshot age. Verify bounded oldest eviction, clock injection, immutable duplicate semantics and concurrent register/read under race. All previous parity/e2e/fuzz and make check pass.
+
+## Phase 13 - Real LLM infrastructure (fake only)
+httptest fake provider must exercise baseline and tools arms, normal/bad observations, 50-task scoring and transcript replay with byte-identical JSON. Grep a fake credential across transcript, audit, reports and errors including hostile echoes. Verify turn/token/cost preflight caps, malformed/oversized/error responses, missing configuration and no commands on model/tool failures. Default eval never instantiates the HTTP adapter; make check contacts no external model service (fake loopback HTTP tests only). Real-model runs remain user-only. All earlier race, coverage, fuzz and static gates pass.

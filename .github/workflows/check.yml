@@ -11,7 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         go: ['1.22.x', 'stable']
-    runs-on: ubuntu-latest
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -23,13 +24,15 @@ jobs:
           python-version: '3.x'
       - run: python tools/check.py fmt
       - run: go vet ./...
+      - run: go test ./... -race -count=1
       - run: go test ./internal/testutil -race -count=1 -rapid.checks=1000 -rapid.seed=2026
       - run: python tools/check.py cover
-      - run: python tools/check.py fuzz-short
+      - if: runner.os == 'Linux'
+        run: python tools/check.py fuzz-short
       - run: go test -tags debug ./... -race -count=1
       - run: go run ./cmd/geoguard demo
       - run: go run ./cmd/geoguard schemas
-      - run: go run ./cmd/geoguard eval --tasks 50 --seed 0 --out /tmp/geoguard-eval
+      - run: go run ./cmd/geoguard eval --tasks 50 --seed 0 --out "${{ runner.temp }}/geoguard-eval"
       - run: go build ./...
   lint:
     runs-on: ubuntu-latest

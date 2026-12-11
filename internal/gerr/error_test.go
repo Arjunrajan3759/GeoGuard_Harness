@@ -13,7 +13,7 @@ import (
 
 func TestCodesMatchSpecification(t *testing.T) {
 	t.Parallel()
-	codes := []gerr.Code{gerr.InsufficientViews, gerr.UnknownCamera, gerr.UnknownFrame, gerr.PixelOutOfBounds, gerr.NonFiniteInput, gerr.IllConditionedRays, gerr.LowTriangulationAngle, gerr.HighReprojectionResidual, gerr.NegativeDepth, gerr.FrameMismatch, gerr.NoTransformPath, gerr.ConflictingTransform, gerr.UnknownOrientation, gerr.WorkspaceViolation, gerr.SchemaValidationError, gerr.ConfigError, gerr.InternalError}
+	codes := []gerr.Code{gerr.LLMTransportError, gerr.LLMProtocolError, gerr.LLMBudgetExceeded, gerr.LLMConfigurationError, gerr.UnknownCapture, gerr.StaleCapture, gerr.CaptureCameraMismatch, gerr.DistortionNonConvergence, gerr.InsufficientViews, gerr.UnknownCamera, gerr.UnknownFrame, gerr.PixelOutOfBounds, gerr.NonFiniteInput, gerr.IllConditionedRays, gerr.LowTriangulationAngle, gerr.HighReprojectionResidual, gerr.NegativeDepth, gerr.FrameMismatch, gerr.NoTransformPath, gerr.ConflictingTransform, gerr.UnknownOrientation, gerr.WorkspaceViolation, gerr.SchemaValidationError, gerr.ConfigError, gerr.InternalError}
 	data, err := os.ReadFile("../../SPECS.md")
 	if err != nil {
 		t.Fatal(err)

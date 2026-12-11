@@ -83,7 +83,7 @@ Returns camera ids, frame ids, presets, workspace bounds, thresholds, and the JS
 Decoding rules: strict JSON (`DisallowUnknownFields`), reject NaN/Inf (including via string tricks), reject trailing data, max payload 64 KiB, max 16 observations.
 
 ## 8. Error taxonomy (stable codes)
-`INSUFFICIENT_VIEWS`, `UNKNOWN_CAMERA`, `UNKNOWN_FRAME`, `PIXEL_OUT_OF_BOUNDS`, `NON_FINITE_INPUT`, `ILL_CONDITIONED_RAYS`, `LOW_TRIANGULATION_ANGLE`, `HIGH_REPROJECTION_RESIDUAL`, `NEGATIVE_DEPTH`, `FRAME_MISMATCH`, `NO_TRANSFORM_PATH`, `CONFLICTING_TRANSFORM`, `UNKNOWN_ORIENTATION`, `WORKSPACE_VIOLATION`, `SCHEMA_VALIDATION_ERROR`, `CONFIG_ERROR`, `INTERNAL_ERROR`.
+`LLM_CONFIGURATION_ERROR`, `LLM_BUDGET_EXCEEDED`, `LLM_PROTOCOL_ERROR`, `LLM_TRANSPORT_ERROR`, `UNKNOWN_CAPTURE`, `STALE_CAPTURE`, `CAPTURE_CAMERA_MISMATCH`, `DISTORTION_NON_CONVERGENCE`, `INSUFFICIENT_VIEWS`, `UNKNOWN_CAMERA`, `UNKNOWN_FRAME`, `PIXEL_OUT_OF_BOUNDS`, `NON_FINITE_INPUT`, `ILL_CONDITIONED_RAYS`, `LOW_TRIANGULATION_ANGLE`, `HIGH_REPROJECTION_RESIDUAL`, `NEGATIVE_DEPTH`, `FRAME_MISMATCH`, `NO_TRANSFORM_PATH`, `CONFLICTING_TRANSFORM`, `UNKNOWN_ORIENTATION`, `WORKSPACE_VIOLATION`, `SCHEMA_VALIDATION_ERROR`, `CONFIG_ERROR`, `INTERNAL_ERROR`.
 Every message states what was wrong AND what the LLM should try next.
 
 ## 9. Default thresholds (all configurable)
@@ -117,3 +117,17 @@ One JSON line per tool call (`log/slog` JSON handler or direct JSONL writer): ti
 4. A/B ablation over >= 50 tasks: convention error rate, position error (mm), caught rate, baseline vs GeoGuard.
 5. Zero `BackendCommand` for any errored or rejected call (hard 100%).
 6. Tool call latency p95 < 1 ms for triangulate + command on a laptop (benchmark reported, not a correctness gate).
+
+## 15. Release hygiene
+MIT license, copyright 2026 Arjun K Rajan. Module github.com/Arjunrajan3759/GeoGuard_Harness. HTTP is unauthenticated and localhost-only by deployment policy; stdio is preferred. Phase 10 introduces no error codes.
+
+## 16. Brown-Conrady lens model
+Optional cameras[].distortion has dimensionless k1,k2,k3 (absolute value <=1) and p1,p2 (<=0.1); omitted coefficients default to zero. Invalid or nonfinite coefficients yield field-path CONFIG_ERROR at YAML boundary. Raw pixels undergo strict bounds checks. Forward radial/tangential projection and at most 30 Newton steps invert normalized coordinates to 1e-9 px residual; singular/folded/non-convergent inverses return DISTORTION_NON_CONVERGENCE. Zero models use the original arithmetic exactly. This is not fisheye/rolling-shutter correction.
+
+## 17. Host-owned capture snapshots
+internal/captures.New(capacity,maxAge,clock) creates a bounded snapshot registry. Register(captureID,cameraID,tBaseFromCam,capturedAt,validFor) is Go-only; no registration tool/admin endpoint is exposed. Transforms target robot_base and must match the calibrated optical source frame at use. Optional nonempty capture_id overrides only that observation extrinsic; absent IDs retain static behavior. Expiry is age >= min(validFor,maxAge); negative ages are stale. Oldest captured timestamp is evicted, lexicographic ID breaks ties. Evicted IDs become unknown; retained expired IDs return STALE_CAPTURE. Conflicting ID reuse is rejected. Snapshot IDs/camera IDs/age_ms used are audited; no raw transform input is added to schemas.
+
+## 18. Opt-in model evaluation protocol
+Only eval --arm llm enables the configurable Chat Completions HTTP adapter. GEOGUARD_LLM_BASE_URL, GEOGUARD_LLM_MODEL, GEOGUARD_LLM_API_KEY and explicit input/output USD-per-million rates are required. No SDK/runtime dependency is added. Baseline receives synthetic calibration text and emits explicit base-frame position and quaternion order without executing code; tools arm uses the unchanged strict dispatcher. Both score identical seeded normal/bad tasks. Turn, conservatively reserved token and configured-price cost caps stop further requests; these are not provider billing guarantees. Unsuccessful/malformed outcomes are counted separately from convention mistakes, never correct completions. Transcripts contain redacted exchanges and typed outcomes, never auth headers; offline replay re-scores outcomes with original seed/date/provenance. Error classifications are heuristic matches to scripted mutants and units scaling, not proof of causal model mistakes.
+
+A provider reporting prompt/output usage above the conservative per-request reservation trips a session-wide budget fuse: later trials fail without more HTTP calls. Provider billing outside reported usage remains outside this guarantee. Capture snapshots do not update the static frame graph; use robot_base output for moving-camera observations.

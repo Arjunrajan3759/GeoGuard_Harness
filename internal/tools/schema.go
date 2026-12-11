@@ -25,7 +25,7 @@ func object(properties map[string]Schema, required ...string) Schema {
 func stringSchema() Schema { return Schema{Type: "string", MinLength: 1} }
 func numberSchema() Schema { return Schema{Type: "number"} }
 func requestSchemas() map[string]Schema {
-	observation := object(map[string]Schema{"camera_id": stringSchema(), "u_px": numberSchema(), "v_px": numberSchema()}, "camera_id", "u_px", "v_px")
+	observation := object(map[string]Schema{"capture_id": stringSchema(), "camera_id": stringSchema(), "u_px": numberSchema(), "v_px": numberSchema()}, "camera_id", "u_px", "v_px")
 	point := object(map[string]Schema{"x_m": numberSchema(), "y_m": numberSchema(), "z_m": numberSchema(), "frame_id": stringSchema()}, "x_m", "y_m", "z_m", "frame_id")
 	schemas := map[string]Schema{
 		"triangulate_object": object(map[string]Schema{"observations": {Type: "array", Items: &observation, MinItems: 2, MaxItems: 16}, "output_frame": stringSchema()}, "observations"),

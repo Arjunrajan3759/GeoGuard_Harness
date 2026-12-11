@@ -26,7 +26,15 @@ type frameSpec struct {
 	TranslationM [3]*float64     `yaml:"translation_m"`
 	Quaternion   *quaternionSpec `yaml:"quaternion"`
 }
+type distortionSpec struct {
+	K1 float64 `yaml:"k1"`
+	K2 float64 `yaml:"k2"`
+	K3 float64 `yaml:"k3"`
+	P1 float64 `yaml:"p1"`
+	P2 float64 `yaml:"p2"`
+}
 type cameraSpec struct {
+	Distortion *distortionSpec `yaml:"distortion"`
 	ID         string          `yaml:"id"`
 	FrameID    geom.FrameID    `yaml:"frame_id"`
 	Intrinsics *intrinsicsSpec `yaml:"intrinsics"`
