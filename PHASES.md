@@ -53,3 +53,6 @@ Build a bounded RWMutex capture registry with injectable clock, host-only regist
 
 ## Phase 13 - Optional real-model evaluation infrastructure
 Build Agent outcomes, opt-in OpenAI-compatible Chat Completions baseline/tools adapters, shared resource caps, redacted JSONL exchange/outcome transcripts and deterministic offline replay. Fake-server tests only; no key or real-model call is permitted during implementation, CI or default checks. Gate: both arms e2e, credential absence in artifacts/errors, cap enforcement, scored malformed outputs, replay byte parity, previous gates and enforced coverage.
+
+## Phase 14 - Tool usability for LLM clients
+Build descriptive tool/field schemas with discovery-localize-move guidance, object-only closure metadata and short actionable allowed-field/name diagnostics. Strict decoding, limits, geometry and command safety are unchanged. Gate: complete descriptions, old valid samples, rejection/message tests, unchanged fuzz targets and wording-independent replay scoring; make check under race.

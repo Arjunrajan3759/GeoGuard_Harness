@@ -107,7 +107,7 @@ func runSchemas(ctx context.Context, args []string, output io.Writer) error {
 	}
 	sort.Strings(names)
 	functions := make([]FunctionDefinition, 0, len(names))
-	descriptions := map[string]string{"list_capabilities": "Discover configured cameras, frames, presets, workspace and schemas.", "triangulate_object": "Localize an object from calibrated camera pixels; reject inconsistent observations.", "build_move_command": "Validate a semantic target, preset, offset and yaw; return a command only on success."}
+	descriptions := tools.ToolDescriptions()
 	for _, name := range names {
 		functions = append(functions, FunctionDefinition{Type: "function", Function: FunctionSpec{Name: name, Description: descriptions[name], Parameters: schemas[name]}})
 	}

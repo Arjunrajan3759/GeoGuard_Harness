@@ -26,7 +26,7 @@ func (d *Dispatcher) triangulate(ctx context.Context, input []byte) (response Re
 		outputFrame = "robot_base"
 	}
 	if _, err := d.graph.Get(geom.FrameID(outputFrame), "robot_base"); err != nil {
-		return failed(err, name, input)
+		return d.frameFailure(err, outputFrame, name, input)
 	}
 	rays := make([]triangulate.Ray, 0, len(request.Observations))
 	for _, observation := range request.Observations {
@@ -35,7 +35,7 @@ func (d *Dispatcher) triangulate(ctx context.Context, input []byte) (response Re
 		}
 		calibration, ok := d.cameras[observation.CameraID]
 		if !ok {
-			return failed(&gerr.Error{Code: gerr.UnknownCamera, Message: fmt.Sprintf("unknown camera %q; try list_capabilities for configured IDs", observation.CameraID)}, name, input)
+			return failed(&gerr.Error{Code: gerr.UnknownCamera, Message: fmt.Sprintf("unknown camera %s; allowed cameras: %s; try list_capabilities and an exact camera name", diagnosticName(observation.CameraID), d.cameraNames())}, name, input)
 		}
 		opticalRay, err := calibration.Ray(observation.UPx, observation.VPx)
 		if err != nil {
@@ -98,11 +98,11 @@ func (d *Dispatcher) buildMove(ctx context.Context, input []byte) Response {
 	p := request.TargetPoint
 	point, err := geom.NewPoint(geom.FrameID(p.FrameID), p.XM, p.YM, p.ZM)
 	if err != nil {
-		return failed(err, name, input)
+		return d.frameFailure(err, p.FrameID, name, input)
 	}
 	point, err = d.graph.TransformPoint("robot_base", point)
 	if err != nil {
-		return failed(err, name, input)
+		return d.frameFailure(err, p.FrameID, name, input)
 	}
 	point, err = d.workspace.OffsetAndValidate(point, request.ZOffsetM)
 	if err != nil {

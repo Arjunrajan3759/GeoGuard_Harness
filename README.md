@@ -226,3 +226,10 @@ go run ./cmd/geoguard eval --replay "$work/live.transcript.jsonl" --out "$work/r
 ```
 
 Each run writes JSON/Markdown reports, a `.transcript.jsonl` and `.audit.jsonl`. Existing transcript/audit files are never overwritten: use a fresh output prefix. Replay uses recorded outcomes, seed, date and Git provenance to re-score without loading credentials or constructing an HTTP client. It reproduces JSON, not a second stochastic model conversation. Inspect transcripts to review the recorded exchanges. Defaults reserve at most 100,000 tokens / USD 1 across both arms; exhaustion becomes counted failures. Reservations conservatively charge request bytes plus overhead and requested output at your rates, not a provider billing guarantee. Set adequate explicit budgets for a complete comparison. `make check` uses only fake loopback providers, never an external model.
+
+
+## Tool usability (Phase 14)
+
+Use `list_capabilities -> triangulate_object -> build_move_command`. Tool and field descriptions explain purpose, units and call order. Triangulation accepts observations plus optional output_frame only: omit output_frame unless needed, or copy an exact configured frame from capabilities. orientation_preset and yaw_adjust_deg belong to build_move_command, not triangulate_object. Never invent camera/frame names.
+
+Unknown-field errors now list allowed fields; missing/wrong-type errors state the expected type. Unknown frame/camera errors list valid configured names. Replies are short and omit request-body/value previews; large name sets direct clients to capabilities. Strict decoding, unknown-field rejection, bounds/limits and failed-call command suppression remain unchanged. Existing valid samples remain valid. Recorded transcripts are unchanged: replay uses typed outcomes, so revised diagnostic wording alone does not alter scoring. This is usability work, not evidence that a new real-model run performs better.

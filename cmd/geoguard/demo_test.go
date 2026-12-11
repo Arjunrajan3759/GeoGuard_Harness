@@ -87,6 +87,9 @@ func TestFunctionSchemas(t *testing.T) {
 		t.Fatal("missing tools")
 	}
 	for _, definition := range definitions {
+		if definition.Function.Description != tools.ToolDescriptions()[definition.Function.Name] {
+			t.Fatal("function description differs from shared catalog")
+		}
 		if definition.Type != "function" || definition.Function.Description == "" || !json.Valid(definition.Function.Parameters) {
 			t.Fatal("invalid function")
 		}

@@ -118,3 +118,6 @@ internal/captures holds immutable per-capture transforms behind an RWMutex, boun
 
 ## B24 Opt-in agent evaluation
 internal/eval owns Agent, typed outcomes, deterministic scoring and reporting. internal/eval/llmarm owns the optional HTTP adapter, budgets, prompts, redaction and transcript/replay adapters; it may import higher offline/tool packages but the kernel never imports it. CLI selects scripted default, explicitly enabled llm, or no-network replay. No model call occurs in package initialization or default evaluation; fake-server tests are the sole network fixtures.
+
+## B25 Tool usability metadata
+internal/tools owns a shared description catalog, descriptive request schemas and bounded deterministic allowed-field/name diagnostics. CLI and optional LLM adapters export the same descriptions. Kernel code and eval scoring are unchanged; synthetic replay tests isolate diagnostic wording from outcome scoring.

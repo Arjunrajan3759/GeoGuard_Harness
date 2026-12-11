@@ -49,7 +49,7 @@ func prompt(ctx context.Context, task eval.AgentTask, useTools bool) ([]message,
 		}
 		sort.Strings(names)
 		for _, name := range names {
-			functions = append(functions, functionDefinition{Type: "function", Function: functionSpec{Name: name, Description: "GeoGuard semantic geometry tool; errors never carry commands.", Parameters: schemas[name]}})
+			functions = append(functions, functionDefinition{Type: "function", Function: functionSpec{Name: name, Description: tools.ToolDescriptions()[name], Parameters: schemas[name]}})
 		}
 	} else {
 		system = "Synthetic offline baseline: do geometry yourself from the calibration text, without code execution or tools. TBaseFromOptical means p_base=R*p_optical+t; optical +z forward. Radial/tangential order is k1,k2,k3,p1,p2. Final orientation is base Rz(yaw_adjust_deg) times the preset. Return ONLY JSON: {\"status\":\"ok\",\"frame_id\":\"robot_base\",\"position_m\":[x,y,z],\"quaternion\":[a,b,c,d],\"quaternion_order\":\"WXYZ\"}; order may explicitly be XYZW. If observations are inconsistent return {\"status\":\"rejected\"}."

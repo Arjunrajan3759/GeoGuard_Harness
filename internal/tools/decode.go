@@ -22,7 +22,7 @@ func decode[T any](data []byte, schema Schema) (T, error) {
 	}
 	shape := json.NewDecoder(bytes.NewReader(data))
 	if err := walkJSON(shape, schema, "request"); err != nil {
-		return value, schemaError("JSON " + err.Error())
+		return value, schemaError("JSON " + err.Error() + "; allowed fields for tool: " + propertyNames(schema))
 	}
 	if _, err := shape.Token(); !errors.Is(err, io.EOF) {
 		return value, schemaError("JSON contains trailing data")
@@ -30,58 +30,64 @@ func decode[T any](data []byte, schema Schema) (T, error) {
 	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&value); err != nil {
-		return value, schemaError("JSON " + err.Error())
+		return value, schemaError("JSON typed request decoding failed; allowed fields for tool: " + propertyNames(schema))
 	}
 	return value, nil
 }
 func walkJSON(decoder *json.Decoder, schema Schema, path string) error {
 	if schema.Type == "" {
 		var raw json.RawMessage
-		return decoder.Decode(&raw)
+		if err := decoder.Decode(&raw); err != nil {
+			return fmt.Errorf("%s expected JSON value", path)
+		}
+		return nil
 	}
 	token, err := decoder.Token()
 	if err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+		return fmt.Errorf("%s malformed JSON; expected %s", path, schema.Type)
 	}
 	switch schema.Type {
 	case "object":
 		if token != json.Delim('{') {
-			return fmt.Errorf("%s expected object, received %v", path, token)
+			return fmt.Errorf("%s expected object", path)
 		}
 		seen := make(map[string]bool)
 		for decoder.More() {
 			keyToken, err := decoder.Token()
 			if err != nil {
-				return fmt.Errorf("%s: %w", path, err)
+				return fmt.Errorf("%s malformed JSON; expected %s", path, schema.Type)
 			}
 			key, ok := keyToken.(string)
 			if !ok {
 				return fmt.Errorf("%s expected property name", path)
 			}
-			child := path + "." + key
+			child := path + "." + diagnosticField(key)
 			if seen[key] {
 				return fmt.Errorf("%s duplicate field", child)
 			}
 			seen[key] = true
 			property, exists := schema.Properties[key]
 			if !exists && !schema.AdditionalProperties {
-				return fmt.Errorf("%s unknown field", child)
+				if path == "request" {
+					return fmt.Errorf("%s unknown field", child)
+				}
+				return fmt.Errorf("%s unknown field; allowed fields: %s", child, propertyNames(schema))
 			}
 			if err := walkJSON(decoder, property, child); err != nil {
 				return err
 			}
 		}
 		if _, err := decoder.Token(); err != nil {
-			return fmt.Errorf("%s: %w", path, err)
+			return fmt.Errorf("%s malformed JSON; expected %s", path, schema.Type)
 		}
 		for _, key := range schema.Required {
 			if !seen[key] {
-				return fmt.Errorf("%s.%s required field missing", path, key)
+				return fmt.Errorf("%s.%s required field missing; expected %s", path, key, expectedType(schema.Properties[key]))
 			}
 		}
 	case "array":
 		if token != json.Delim('[') {
-			return fmt.Errorf("%s expected array, received %v", path, token)
+			return fmt.Errorf("%s expected array", path)
 		}
 		count := 0
 		for decoder.More() {
@@ -94,7 +100,7 @@ func walkJSON(decoder *json.Decoder, schema Schema, path string) error {
 			count++
 		}
 		if _, err := decoder.Token(); err != nil {
-			return fmt.Errorf("%s: %w", path, err)
+			return fmt.Errorf("%s malformed JSON; expected %s", path, schema.Type)
 		}
 		if count < schema.MinItems {
 			return fmt.Errorf("%s has %d observations, minimum %d", path, count, schema.MinItems)
@@ -102,15 +108,15 @@ func walkJSON(decoder *json.Decoder, schema Schema, path string) error {
 	case "string":
 		value, ok := token.(string)
 		if !ok {
-			return fmt.Errorf("%s expected string, received %v", path, token)
+			return fmt.Errorf("%s expected string", path)
 		}
 		if utf8.RuneCountInString(value) < schema.MinLength {
-			return fmt.Errorf("%s string %q is empty", path, value)
+			return fmt.Errorf("%s expected non-empty string", path)
 		}
 	case "number":
 		value, ok := token.(float64)
 		if !ok || math.IsNaN(value) || math.IsInf(value, 0) {
-			return fmt.Errorf("%s expected finite number, received %v", path, token)
+			return fmt.Errorf("%s expected finite number", path)
 		}
 	}
 	return nil

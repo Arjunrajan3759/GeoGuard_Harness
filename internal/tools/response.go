@@ -84,13 +84,13 @@ func (r Response) MarshalJSON() ([]byte, error) {
 	}
 	return json.Marshal(value)
 }
-func failed(err error, name string, input []byte) Response {
+func failed(err error, name string, _ []byte) Response {
 	structured, ok := gerr.As(err)
 	if !ok {
 		structured = &gerr.Error{Code: gerr.InternalError, Message: fmt.Sprintf("%v; try correcting the request or service configuration", err)}
 	}
 	copied := *structured
-	copied.Message = fmt.Sprintf("tool %q input %s: %s", name, preview(input, 256), structured.Message)
+	copied.Message = fmt.Sprintf("tool %s: %s", diagnosticName(name), shortMessage(structured.Message))
 	if !strings.Contains(strings.ToLower(copied.Message), "try") {
 		copied.Message += "; try a corrected request"
 	}

@@ -123,7 +123,7 @@ func (d *Dispatcher) dispatch(ctx context.Context, name string, input []byte, pr
 	}
 	handle, ok := d.handlers[name]
 	if !ok {
-		return failed(schemaError(fmt.Sprintf("unknown tool %q", name)), name, input)
+		return failed(schemaError(fmt.Sprintf("unknown tool %s; allowed tools: list_capabilities, triangulate_object, build_move_command", diagnosticName(name))), name, input)
 	}
 	return handle(ctx, input)
 }
