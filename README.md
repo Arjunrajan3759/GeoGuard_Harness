@@ -182,23 +182,33 @@ Both examples call the dispatcher in-process, cap turns/tokens and return failed
 
 ## Evaluation
 
-These are **synthetic scenes**, not real-robot results. Committed reports use 50 tasks per arm, seed 0 and 0.5 px Gaussian noise. Convention error means position error over 10 mm **or** orientation error over 5 degrees; failure and completion are separate outcomes.
+### Simulation results
 
-Bad-pick trials perturb one observation by 60 px; catch rates apply only to that tested distribution.
+These are **synthetic scenes**, not real-robot results. Committed reports use 50 tasks per arm, seed 0 and 0.5 px Gaussian noise.
+
+| Recorded arm | Completed | Convention errors / attempts | Bad picks caught | Median / p95 position error (mm) |
+|---|---:|---:|---:|---:|
+| Scripted GeoGuard | 50/50 | 0/50 (0%) | 50/50 | 1.097 / 1.956 |
+
+The four bug-injected baselines (reversed transform, swapped quaternion order, wrong frame, degrees/radians) were each wrong on 50/50 tasks (100%): the benchmark detects every injected bug class in this recorded run. The mutants deliberately inject known bugs; this demonstrates benchmark sensitivity, not model performance. [Scripted A/B report](reports/phase-9.md).
+
+### Real-model testing (preliminary)
+
+A first run with a 1.2B local model verified the request/response pipeline against a real model server, but the model could not follow the tool-call schema: the tools arm completed 0/50 tasks, recorded as abstentions. It therefore provides no evidence either way about GeoGuard's effect on model accuracy; capable-model results are pending. **No capable-model comparison has been run yet.**
+
+<details>
+<summary>Recorded LiquidAI1.2B results and caveats</summary>
 
 | Recorded arm | Completed | Convention errors / attempts | Bad picks caught |
 |---|---:|---:|---:|
-| Scripted GeoGuard | 50/50 | 0/50 (0%) | 50/50 |
-| Reversed-transform mutant | 50/50 | 50/50 (100%) | 0/50 |
-| Swapped-quaternion-order mutant | 50/50 | 50/50 (100%) | 0/50 |
-| Wrong-frame mutant | 50/50 | 50/50 (100%) | 0/50 |
-| Degrees/radians mutant | 50/50 | 50/50 (100%) | 0/50 |
 | Local LiquidAI1.2B baseline | 44/50 | 44/50 (88%) | 0/50 |
 | Local LiquidAI1.2B tools | 0/50 | Not meaningful: no completions | 0/50 |
 
-[Scripted A/B report](reports/phase-9.md): GeoGuard median position error was 1.097 mm, p95 1.956 mm. The mutants deliberately inject known bugs; this demonstrates benchmark sensitivity, not model performance.
+All 44 completed baseline predictions were wrong; six failed. The tools arm's zero error count and zero position statistics are **not evidence of correctness**. [Single local 1.2B run](reports/local-llm/live.md).
 
-[Single local 1.2B run](reports/local-llm/live.md): all 44 completed baseline predictions were wrong; six failed. The model did not follow the tool schema/protocol, and the tools arm completed 0/50 (recorded as 50 abstentions). Its zero error count and zero position statistics are **not evidence of correctness**. Both reports record dirty working trees; no capable-model comparison has been run yet. [Evaluation methodology and replay](docs/REFERENCE.md#optional-real-llm-evaluation-user-run-only).
+</details>
+
+[Evaluation methodology, provenance and replay](docs/EVALUATION.md) preserves the per-arm definitions, tested-distribution limits and report caveats.
 
 To run the default scripted evaluator offline after dependencies are cached:
 
@@ -220,7 +230,8 @@ Prefer stdio for agents. Keep audit/task data private and provide application-sp
 | Document | Read it for |
 |---|---|
 | [Install](docs/INSTALL.md) | Binaries, source builds, containers and configuration paths |
-| [Technical reference](docs/REFERENCE.md) | Preserved conventions, golden data, detailed eval/replay and shell examples |
+| [Technical reference](docs/REFERENCE.md) | Preserved conventions, golden data and shell examples |
+| [Evaluation](docs/EVALUATION.md) | Recorded results, provenance, per-arm methodology and replay |
 | [Tools](docs/TOOLS.md) | Strict semantic requests, results, serving and audit records |
 | [MCP](docs/MCP.md) | Protocol versions, tool discovery, stdio lifecycle and troubleshooting |
 | [Providers](docs/PROVIDERS.md) | Hosted APIs, local servers and MCP client configuration |
