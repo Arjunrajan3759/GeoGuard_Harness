@@ -5,11 +5,11 @@ After installation, connect a client with `geoguard mcp`: [MCP setup](MCP.md),
 `geoguard schema export --format openai` also exports definitions for direct APIs.
 Source examples use Go and in-process tools; standalone MCP clients need only the binary.
 
-The [README Install section](../README.md#install) contains release download and SHA256 verification commands for Windows PowerShell and Linux/macOS Bash. Use the exact module path casing `github.com/Arjunrajan3759/GeoGuard_Harness/cmd/geoguard`. Release binaries do not require Go. Go 1.22+ is needed for `go install` or source builds only. `@latest` selects the latest release according to Go's version rules; to inspect the candidate use `@v0.4.0-rc1` explicitly. Put `$(go env GOPATH)/bin` (or GOBIN if configured) on PATH.
+The [preserved download and verification reference](REFERENCE.md#install) contains release download and SHA256 verification commands for Windows PowerShell and Linux/macOS Bash. Use the exact module path casing `github.com/Arjunrajan3759/GeoGuard_Harness/cmd/geoguard`. Release binaries do not require Go. Go 1.22+ is needed for `go install` or source builds only. `@latest` selects the latest release according to Go's version rules; to inspect the candidate use `@v0.4.0-rc1` explicitly. Put `$(go env GOPATH)/bin` (or GOBIN if configured) on PATH.
 
 Targets: windows/linux/darwin, each amd64/arm64. Extract the binary anywhere; optional `configs/demo.yaml` is included for inspection and explicit overrides. Archives also contain LICENSE, README and installation/release docs. The DEMO ONLY calibration is synthetic and never appropriate as real robot calibration. No hardware is actuated.
 
-Archive names are `geoguard_VERSION_windows_ARCH.zip`, `geoguard_VERSION_linux_ARCH.tar.gz`, and `geoguard_VERSION_darwin_ARCH.tar.gz`; VERSION omits the tag's leading `v` (for example, `0.4.0-rc1`) and ARCH is `amd64` or `arm64`. The release's `checksums.txt` contains SHA256 checksums. These are the names used by the README download commands.
+Archive names are `geoguard_VERSION_windows_ARCH.zip`, `geoguard_VERSION_linux_ARCH.tar.gz`, and `geoguard_VERSION_darwin_ARCH.tar.gz`; VERSION omits the tag's leading `v` (for example, `0.4.0-rc1`) and ARCH is `amd64` or `arm64`. The release's `checksums.txt` contains SHA256 checksums. These are the names used by the download commands in REFERENCE.md.
 
 ```bash
 geoguard version

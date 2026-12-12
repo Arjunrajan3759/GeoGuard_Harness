@@ -27,6 +27,8 @@ jobs:
         with:
           python-version: '3.x'
       - run: python tools/check.py fmt
+      - if: runner.os == 'Linux'
+        run: python tools/check_readme.py
       - run: go vet ./...
       - run: go test ./... -race -count=1
       - run: go test ./internal/testutil -race -count=1 -rapid.checks=1000 -rapid.seed=2026

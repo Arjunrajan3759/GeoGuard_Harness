@@ -43,7 +43,7 @@ cancelling an in-progress publication. These guards prevent the known collision
 and asset-reuse failure; uploads are not transactional and a later failure can
 still leave partial assets. No guard deletes tags, releases or assets.
 
-Check the Actions logs and GitHub prerelease assets; a pushed tag is not itself evidence of passing tests. Download `checksums.txt` and the correct archive, use the README verification commands, inspect its `version` output against the tag's full commit SHA, then run `demo` and stdio discovery. Repeat on Windows, Linux and macOS (including native ARM where available). macOS signing/notarization and Windows Authenticode signing are not provided. SBOM/checksum presence is not a signature or attestation.
+Check the Actions logs and GitHub prerelease assets; a pushed tag is not itself evidence of passing tests. Download `checksums.txt` and the correct archive, use the [download verification commands](REFERENCE.md#install), inspect its `version` output against the tag's full commit SHA, then run `demo` and stdio discovery. Repeat on Windows, Linux and macOS (including native ARM where available). macOS signing/notarization and Windows Authenticode signing are not provided. SBOM/checksum presence is not a signature or attestation.
 
 After reviewing the candidate artifacts, promote by making a **new commit**, even
 if it changes only CHANGELOG.md. Run/wait for its checks, confirm it has no `v*`

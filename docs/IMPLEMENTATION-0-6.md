@@ -4,7 +4,7 @@
 
 `internal/tools.Result[C]` is a minimal typed container with private fields. Failed and rejected constructors cannot receive a command; its zero value fails closed. The generic command slot keeps backend commands out of the kernel. The Phase 7 Response wraps this foundation for typed tool payloads and JSON serialization; failed/rejected output never includes backend_command.
 
-See [PHASES.md](PHASES.md), [TESTS.md](TESTS.md), [ARCH.md](ARCH.md), and [SPECS.md](SPECS.md) for the full plan. This harness is not perception, calibration, motion planning, or IK, and cannot detect every consistent-but-wrong observation or calibration.
+See [PHASES.md](../PHASES.md), [TESTS.md](../TESTS.md), [ARCH.md](../ARCH.md), and [SPECS.md](../SPECS.md) for the full plan. This harness is not perception, calibration, motion planning, or IK, and cannot detect every consistent-but-wrong observation or calibration.
 
 ## Phase 1 algebra and rotations
 
@@ -53,7 +53,7 @@ Phase 3 tests cover 100 seeded ten-frame trees (including depth eight), all fram
 
 `camera.LookAt(cameraFrame, eye, target, up)` constructs TWorldFromCamera from frame-tagged meter positions and a world-up direction. Optical +z faces the target, +x points right, and +y points down. It rejects coincident eye/target, parallel up/view, and mismatched frames.
 
-Read a YAML file outside the kernel, then pass its bytes to `config.Load`. See [configs/demo.yaml](configs/demo.yaml) for the complete schema. Required sections are `frames`, `cameras`, `workspace`, `thresholds`, `presets`, and `backend`. Camera IDs and preset names must be unique; all frames must connect to `robot_base`. Frame quaternions require explicit `order: WXYZ` or `order: XYZW` and four `values`. Calibration is never inferred from defaults.
+Read a YAML file outside the kernel, then pass its bytes to `config.Load`. See [configs/demo.yaml](../configs/demo.yaml) for the complete schema. Required sections are `frames`, `cameras`, `workspace`, `thresholds`, `presets`, and `backend`. Camera IDs and preset names must be unique; all frames must connect to `robot_base`. Frame quaternions require explicit `order: WXYZ` or `order: XYZW` and four `values`. Calibration is never inferred from defaults.
 
 The loader uses typed decoding with `KnownFields(true)` plus a schema pass that reports precise field paths, such as `cameras[0].intrinsics.fx_px`. It rejects missing values, unknown/duplicate keys, incorrect scalar types, non-finite numbers, trailing documents, aliases, and custom YAML tags. Input is capped at 1 MiB with a 64-level schema traversal bound. Failure returns a nil config and `CONFIG_ERROR`. Threshold degrees and preset Euler degrees are converted to SI/canonical rotations on import; the Phase 5 gates consume explicit SI thresholds, and Phase 6 safety/preset/backend components consume the validated settings. Phase 7 provides the tool-layer orchestration.
 

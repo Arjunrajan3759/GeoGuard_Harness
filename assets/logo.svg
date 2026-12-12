@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 650" width="100%" height="100%">
+  <title>GeoGuard</title>
+  <desc>Gold geometric GeoGuard emblem on a dark background, with the subtitle Deterministic Geometry Harness.</desc>
+  <defs>
+    <style>
+      .bg { fill: #0B0E0D; }
+      .gold-stroke { stroke: #D4AF37; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .gold-stroke-thin { stroke: #D4AF37; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .gold-fill { fill: #D4AF37; }
+      .logo-text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 700; fill: #D4AF37; letter-spacing: 0.18em; font-size: 40px; text-anchor: middle; }
+      .logo-subtext { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-weight: 600; fill: #D4AF37; letter-spacing: 0.42em; font-size: 11px; text-anchor: middle; opacity: 0.85; }
+    </style>
+  </defs>
+  <rect width="800" height="650" class="bg" />
+  <g transform="translate(400, 235)">
+    <path d="M 0,-135 L 115,-68 L 115,40 L 0,135 L -115,40 L -115,-68 Z" class="gold-stroke" />
+    <path d="M 0,-135 L 0,-65" class="gold-stroke" />
+    <path d="M -115,-68 L 0,-65 L 115,-68" class="gold-stroke" />
+    <path d="M -60,-102 L 0,-65 L 60,-102" class="gold-stroke-thin" />
+    <line x1="0" y1="-65" x2="0" y2="-10" class="gold-stroke" />
+    <line x1="0" y1="-10" x2="-60" y2="25" class="gold-stroke" />
+    <line x1="0" y1="-10" x2="60" y2="25" class="gold-stroke" />
+    <path d="M -60,-32 L -60,25 L 0,65 L 60,25 L 60,-10 L 0,-10 L 25,-10" class="gold-stroke" />
+    <path d="M -115,10 L -115,40 L -60,85" class="gold-stroke" />
+    <path d="M 115,10 L 115,40 L 60,85" class="gold-stroke" />
+    <circle cx="0" cy="-135" r="4.5" class="gold-fill" />
+    <circle cx="0" cy="135" r="4.5" class="gold-fill" />
+    <circle cx="-115" cy="-68" r="4.5" class="gold-fill" />
+    <circle cx="115" cy="-68" r="4.5" class="gold-fill" />
+    <circle cx="0" cy="-10" r="4.5" class="gold-fill" />
+  </g>
+  <g transform="translate(400, 470)">
+    <text x="0" y="0" class="logo-text">GEOGUARD</text>
+    <text x="0" y="32" class="logo-subtext">DETERMINISTIC GEOMETRY HARNESS</text>
+  </g>
+</svg>
