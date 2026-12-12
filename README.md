@@ -6,7 +6,7 @@ Module: `github.com/Arjunrajan3759/GeoGuard_Harness`.
 
 ## Current status
 
-Phases 0 through 14 are implemented; Phase 15 distribution infrastructure is prepared with platform validation in CI. The optional real-model arm is infrastructure tested against a fake provider only. The harness provides immutable geometry, strict semantic tools, audited command validation, stdio/HTTP serving, seeded scripted evaluation, and release checks. No hardware actuation is performed. The release tag is created manually after committing the verified source.
+Phases 0 through 17 are implemented locally, including stdio MCP and provider examples; cross-platform distribution validation remains in CI. New integrations were tested with fake providers/scripted clients only. A prior [recorded LiquidAI1.2B synthetic evaluation](reports/local-llm/live.md) completed 0/50 tool tasks: its zero convention errors are not evidence of correctness. The harness provides immutable geometry, strict semantic tools, audited command validation, stdio/HTTP serving, seeded scripted evaluation, and release checks. No hardware actuation is performed. The release tag is created manually after committing the verified source.
 
 ## Install
 
@@ -22,7 +22,7 @@ The module path is case-sensitive: preserve `Arjunrajan3759/GeoGuard_Harness`. G
 Windows PowerShell (choose `arm64` instead of `amd64` on Windows ARM):
 
 ```powershell
-$version = '0.3.0-rc1'; $arch = 'amd64'
+$version = '0.4.0-rc1'; $arch = 'amd64'
 $base = "https://github.com/Arjunrajan3759/GeoGuard_Harness/releases/download/v$version"
 $archive = "geoguard_${version}_windows_${arch}.zip"
 Invoke-WebRequest "$base/$archive" -OutFile $archive
@@ -39,7 +39,7 @@ Linux/macOS Bash (detects Intel/AMD vs ARM):
 
 ```bash
 set -eu
-version=0.3.0-rc1
+version=0.4.0-rc1
 case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; *) exit 1 ;; esac
 case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64|arm64) arch=arm64 ;; *) exit 1 ;; esac
 base="https://github.com/Arjunrajan3759/GeoGuard_Harness/releases/download/v$version"
@@ -66,6 +66,7 @@ cd GeoGuard_Harness
 go run ./cmd/geoguard demo
 go run ./cmd/geoguard schemas
 go run ./cmd/geoguard eval --tasks 50 --seed 0
+go run ./cmd/geoguard schema export --format openai
 ```
 
 The demo embeds a byte-identical copy of `configs/demo.yaml` (synthetic **DEMO ONLY** calibration). It prints one successful response containing a command at `[0.5, 0, 0.46]` meters in `robot_base`, with explicit `WXYZ` quaternion order. Three JSONL audit records go to stderr. It computes a command for inspection; it does not send it to hardware. No Python, API key, LLM, or hardware driver is required to run these Go commands.
@@ -120,6 +121,14 @@ Implementation history: [Phases 0-6](docs/IMPLEMENTATION-0-6.md).
 
 See [tool, serving, and audit documentation](docs/TOOLS.md). Standalone `geoguard serve` works with the embedded synthetic config; pass `--config FILE` for calibrated setups.
 
+Use `geoguard mcp` with a stdio MCP client to discover the three existing tools.
+See [MCP setup](docs/MCP.md), [hosted/local provider recipes](docs/PROVIDERS.md),
+and the [model prompt/debugging guide](docs/MODEL_GUIDE.md). For direct APIs,
+run the stdlib [Chat Completions](examples/openai_compat/README.md) or
+[Anthropic Messages](examples/anthropic/README.md) examples from this checkout.
+Only fake providers and scripted clients were tested here; real clients/models
+remain user verification. Default calibration/tasks are DEMO ONLY. No tool actuates hardware.
+
 ## Phase 8 seeded simulation and evaluation
 
 Run from the repository root (Git supplies the actual revision and dirty-worktree flag):
@@ -159,7 +168,7 @@ See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the complete assumptions and 
 
 This is a geometry and validation harness, not perception, calibration, IK, collision checking, trajectory planning, or a robot safety controller. Wrong calibration and consistent-but-wrong pixels can pass geometry checks. A command passing workspace bounds is not proof that its path or orientation is physically safe. Real deployment needs measured calibration and application-specific planning and safety controls.
 
-Calibration fixtures and the demo are **DEMO ONLY**. Evaluation results measure disclosed scripted bugs on synthetic tasks; no real LLM or hardware performance is claimed. HTTP is a local tool transport with no built-in authentication/TLS; deployment access controls belong to the host application. All Go packages remain internal to this repository. Release `v0.1.0` is tagged only after the verified Phase 9 commit, using the manual commands supplied with the implementation.
+Calibration fixtures and the demo are **DEMO ONLY**. Scripted evaluation measures disclosed injected bugs; the separately recorded local-model run also uses synthetic tasks and demonstrates failed tool completion, not hardware performance. HTTP is a local tool transport with no built-in authentication/TLS; deployment access controls belong to the host application. All Go packages remain internal to this repository. Create the next release candidate only after reviewed source and the latest CI status are green; see [release instructions](docs/RELEASING.md).
 
 
 ## Security

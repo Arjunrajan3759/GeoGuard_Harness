@@ -1,5 +1,8 @@
 # Tool service and audit
 
+For MCP stdio discovery/calls use [geoguard mcp](MCP.md). For hosted/local model
+APIs use [provider exports and examples](PROVIDERS.md). Both retain this dispatcher boundary.
+
 ## Phase 7 tools, audit, and serving
 
 `tools.New(config, auditLogger)` constructs the service. `Dispatch(ctx, toolName, argumentsJSON)` is the single call boundary; `TriangulateObject`, `BuildMoveCommand`, and `ListCapabilities` route through it. `DispatchEnvelope(ctx, bytes)` accepts the transport envelope `{"tool":"NAME","arguments":{...}}`. All public calls return structured Response values, with no Go error exposed to the agent. A failed/rejected response has no command pointer and no `backend_command` JSON key.

@@ -12,6 +12,9 @@ jobs:
   release:
     needs: checks
     runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ github.repository }}-${{ github.ref_name }}
+      cancel-in-progress: false
     permissions:
       contents: write
     defaults:
@@ -21,6 +24,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Require one release tag at HEAD
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          tags=$(git tag --points-at HEAD --list 'v*')
+          if [[ "$tags" != "$RELEASE_TAG" ]]; then
+            echo "::error::Release refused: expected exactly one v* tag at HEAD matching $RELEASE_TAG. Create a new commit for each release tag; never move existing tags."
+            printf 'Release tags at HEAD:\n%s\n' "$tags"
+            exit 1
+          fi
       - uses: actions/setup-go@v5
         with:
           go-version: stable
@@ -38,6 +51,32 @@ jobs:
           distribution: goreleaser
           version: '~> v2'
           args: check
+        env:
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+      - name: Refuse existing release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          release_error=$(mktemp)
+          trap 'rm -f -- "$release_error"' EXIT
+          if asset_count=$(gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json assets --jq '.assets | length' 2>"$release_error"); then
+            if [[ ! "$asset_count" =~ ^[0-9]+$ ]]; then
+              echo "::error::Cannot determine existing release assets for $RELEASE_TAG; refusing to publish."
+              exit 1
+            fi
+            if [[ "$asset_count" != 0 ]]; then
+              echo "::error::Release $RELEASE_TAG already has assets; refusing to overwrite or resume a partial publication. Fix forward with a new commit and a new tag."
+              exit 1
+            fi
+          elif [[ "$(cat "$release_error")" == 'release not found' ]]; then
+            echo "No existing release for $RELEASE_TAG; publication may proceed."
+          else
+            cat "$release_error" >&2
+            echo "::error::Could not verify release state for $RELEASE_TAG; refusing to publish. Check authentication, permissions and connectivity."
+            exit 1
+          fi
       - name: Publish release artifacts
         uses: goreleaser/goreleaser-action@v6
         with:
@@ -46,3 +85,4 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}

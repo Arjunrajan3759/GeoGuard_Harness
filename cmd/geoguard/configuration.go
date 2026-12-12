@@ -15,7 +15,7 @@ func loadCLIConfig(path string) (*config.Config, error) {
 	data := assets.Demo()
 	if path != "" {
 		var err error
-		// #nosec G304 -- Explicit CLI path, never an LLM input.
+		// #nosec G304 G703 -- Explicit CLI path, never an LLM input.
 		data, err = os.ReadFile(path)
 		if err != nil {
 			return nil, fmt.Errorf("read config: %w", err)

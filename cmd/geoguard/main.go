@@ -10,9 +10,11 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"time"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/mcp"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/tools"
 )
 
@@ -51,13 +53,16 @@ func run(ctx context.Context, args []string, input io.Reader, output, diagnostic
 	if len(args) > 0 && args[0] == "eval" {
 		return runEval(ctx, args[1:], output, diagnostics)
 	}
-	if len(args) == 0 || args[0] != "serve" {
-		return fmt.Errorf("expected version, demo, schema export, config validate, eval or serve; try geoguard demo")
+	if len(args) == 0 || (args[0] != "serve" && args[0] != "mcp") {
+		return fmt.Errorf("expected version, demo, schema export, config validate, eval, serve or mcp; try geoguard demo")
 	}
-	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
+	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	path := flags.String("config", "", "calibration YAML override; default embedded DEMO ONLY")
-	address := flags.String("http", "", "optional HTTP listen address, e.g. 127.0.0.1:8080")
+	address := new(string)
+	if args[0] == "serve" {
+		address = flags.String("http", "", "optional HTTP listen address, e.g. 127.0.0.1:8080")
+	}
 	auditPath := flags.String("audit", "", "optional audit JSONL path; default stderr")
 	timeout := flags.Duration("timeout", 2*time.Second, "per-request processing timeout")
 	if err := flags.Parse(args[1:]); err != nil {
@@ -72,7 +77,7 @@ func run(ctx context.Context, args []string, input io.Reader, output, diagnostic
 	}
 	sink := diagnostics
 	if *auditPath != "" {
-		// #nosec G304 -- Explicit user-selected CLI audit destination, not an agent-controlled path.
+		// #nosec G304 G703 -- Explicit user-selected CLI audit destination, not an agent-controlled path.
 		file, openErr := os.OpenFile(*auditPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 		if openErr != nil {
 			return openErr
@@ -90,6 +95,9 @@ func run(ctx context.Context, args []string, input io.Reader, output, diagnostic
 	}
 	if *address != "" {
 		return serveHTTP(ctx, *address, newHTTPHandler(dispatcher.DispatchEnvelope, dispatcher.Reject, *timeout))
+	}
+	if args[0] == "mcp" {
+		return mcp.Serve(ctx, input, output, dispatcher, strings.TrimPrefix(strings.Fields(buildVersion())[1], "v"), *timeout)
 	}
 	return serveStdio(ctx, input, output, dispatcher, *timeout)
 }

@@ -6,10 +6,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"sort"
 
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/audit"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/gerr"
+	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/toolcatalog"
 	"github.com/Arjunrajan3759/GeoGuard_Harness/internal/tools"
 )
 
@@ -95,22 +95,19 @@ func runSchemas(ctx context.Context, args []string, output io.Writer) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if len(args) != 0 {
-		return fmt.Errorf("schemas accepts no arguments; try geoguard schemas")
-	}
-	schemas, err := tools.Schemas()
-	if err != nil {
+	flags := flag.NewFlagSet("schema export", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	format := flags.String("format", "json-schema", "json-schema, openai, openai-responses, anthropic or mcp")
+	filter := flags.String("tool", "", "optional semantic tool name")
+	if err := flags.Parse(args); err != nil {
 		return err
 	}
-	names := make([]string, 0, len(schemas))
-	for name := range schemas {
-		names = append(names, name)
+	if flags.NArg() != 0 {
+		return fmt.Errorf("try schema export [--format NAME] [--tool NAME]")
 	}
-	sort.Strings(names)
-	functions := make([]FunctionDefinition, 0, len(names))
-	descriptions := tools.ToolDescriptions()
-	for _, name := range names {
-		functions = append(functions, FunctionDefinition{Type: "function", Function: FunctionSpec{Name: name, Description: descriptions[name], Parameters: schemas[name]}})
+	functions, err := toolcatalog.Export(*format, *filter)
+	if err != nil {
+		return err
 	}
 	encoder := json.NewEncoder(output)
 	encoder.SetIndent("", "  ")

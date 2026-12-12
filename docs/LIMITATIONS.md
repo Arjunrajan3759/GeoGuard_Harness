@@ -10,10 +10,17 @@ Static extrinsics assume a fixed camera pose. A moving wrist camera requires the
 
 HTTP has no authentication or TLS. Bind only to 127.0.0.1 and never expose it to a network. Prefer stdio for agents. Workspace validation does not prove physical motion safety.
 
+GeoGuard is not a safety system: no reachability, joint limit, singularity,
+collision or speed checks exist. There is no hardware actuation. Calibration is
+the user's responsibility. Evaluation is synthetic only. MCP and provider adapters
+do not change these limits; only fake servers and scripted clients were tested
+for Phases 16/17. No live API, local model server or Claude Desktop was exercised.
+Earlier real-model evaluation status is unchanged; no new performance is claimed.
+
 
 ## Real-model infrastructure
 
-The optional real-model arm has been tested only with local httptest fixtures. No real API key, model or hardware was used during implementation. New live runs are stochastic; only recorded-outcome replay is deterministic. Replay re-scores typed outcomes against regenerated seeded truth, not a cryptographic proof of provider behavior. Transcripts preserve redacted supported exchanges; malformed responses may be omitted rather than risk leaking secrets.
+Implementation tests use local httptest fixtures; Phases 16/17 made no new real-model or hardware run. A prior [recorded LiquidAI1.2B evaluation](../reports/local-llm/live.md) on synthetic scenes completed 44/50 baseline tasks (all 44 convention errors) and 0/50 tool tasks (50 failures). Its zero tool convention-error count and zero position statistics do not indicate correctness: nothing completed. This was recorded with a dirty working tree and does not validate the new integrations. New live runs are stochastic; only recorded-outcome replay is deterministic. Replay re-scores typed outcomes against regenerated seeded truth, not a cryptographic proof of provider behavior. Transcripts preserve redacted supported exchanges; malformed responses may be omitted rather than risk leaking secrets.
 
 The direct-numeric baseline is an approximation of a model doing its own geometry, not code execution. Mutant/units classifications are heuristic matches and cannot establish the actual cause of a model error. Position statistics exclude failures; inspect completion/failure rates before comparing convention rates. Caught bad-pick rates include explicit abstentions, not just verified geometry gates.
 

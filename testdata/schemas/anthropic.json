@@ -1,0 +1,129 @@
+[
+  {
+    "name": "build_move_command",
+    "description": "Validate a move using the triangulated point, a configured orientation preset, meter offset and degree yaw. Use after successful localization; failed calls never return a command. This builds data only, without hardware actuation. Call order: list_capabilities -\u003e triangulate_object -\u003e build_move_command.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Validate a move using the triangulated point, a configured orientation preset, meter offset and degree yaw. Use after successful localization; failed calls never return a command. This builds data only, without hardware actuation. Call order: list_capabilities -\u003e triangulate_object -\u003e build_move_command.",
+      "type": "object",
+      "properties": {
+        "orientation_preset": {
+          "description": "Unitless orientation preset name from list_capabilities; supplied only to build_move_command, never triangulate_object.",
+          "type": "string",
+          "minLength": 1
+        },
+        "target_point": {
+          "description": "Frame-tagged target position in meters, normally copied from successful triangulate_object output.",
+          "type": "object",
+          "properties": {
+            "frame_id": {
+              "description": "Unitless coordinate frame identifier from list_capabilities; keep the frame returned by triangulate_object.",
+              "type": "string",
+              "minLength": 1
+            },
+            "x_m": {
+              "description": "X coordinate in meters in frame_id; copy the triangulated point.",
+              "type": "number"
+            },
+            "y_m": {
+              "description": "Y coordinate in meters in frame_id; copy the triangulated point.",
+              "type": "number"
+            },
+            "z_m": {
+              "description": "Z coordinate in meters in frame_id; copy the triangulated point.",
+              "type": "number"
+            }
+          },
+          "required": [
+            "x_m",
+            "y_m",
+            "z_m",
+            "frame_id"
+          ],
+          "additionalProperties": false
+        },
+        "yaw_adjust_deg": {
+          "description": "Yaw adjustment in degrees about robot_base +Z; explicitly use 0 if none. Supplied only to build_move_command.",
+          "type": "number"
+        },
+        "z_offset_m": {
+          "description": "Offset in meters along robot_base +Z, applied before bounds checking; explicitly use 0 if none.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target_point",
+        "orientation_preset",
+        "z_offset_m",
+        "yaw_adjust_deg"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "list_capabilities",
+    "description": "Discover configured camera IDs, frame IDs, orientation presets, bounds and tool schemas. Call first; use returned names exactly. Call order: list_capabilities -\u003e triangulate_object -\u003e build_move_command.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Discover configured camera IDs, frame IDs, orientation presets, bounds and tool schemas. Call first; use returned names exactly. Call order: list_capabilities -\u003e triangulate_object -\u003e build_move_command.",
+      "type": "object",
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "triangulate_object",
+    "description": "Localize an object from 2-16 calibrated camera pixel observations. Use after discovery and before requesting a move. Supply only observations and optional output_frame; orientation_preset and yaw_adjust_deg belong to build_move_command. Call order: list_capabilities -\u003e triangulate_object -\u003e build_move_command.",
+    "input_schema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Localize an object from 2-16 calibrated camera pixel observations. Use after discovery and before requesting a move. Supply only observations and optional output_frame; orientation_preset and yaw_adjust_deg belong to build_move_command. Call order: list_capabilities -\u003e triangulate_object -\u003e build_move_command.",
+      "type": "object",
+      "properties": {
+        "observations": {
+          "description": "Two to sixteen views of the same physical target; coordinates are raw pixels in each named camera.",
+          "type": "array",
+          "items": {
+            "description": "One calibrated camera observation with raw pixel coordinates and optional host capture ID.",
+            "type": "object",
+            "properties": {
+              "camera_id": {
+                "description": "Unitless calibrated camera identifier from list_capabilities; use an exact configured name.",
+                "type": "string",
+                "minLength": 1
+              },
+              "capture_id": {
+                "description": "Optional unitless host capture identifier. Omit unless the host supplied a per-capture snapshot; never invent one.",
+                "type": "string",
+                "minLength": 1
+              },
+              "u_px": {
+                "description": "Horizontal raw image coordinate in pixels, from the left edge; must be finite and within image bounds.",
+                "type": "number"
+              },
+              "v_px": {
+                "description": "Vertical raw image coordinate in pixels, from the top edge; must be finite and within image bounds.",
+                "type": "number"
+              }
+            },
+            "required": [
+              "camera_id",
+              "u_px",
+              "v_px"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 16
+        },
+        "output_frame": {
+          "description": "Optional unitless output frame identifier; omit unless needed. Defaults to robot_base. Valid values come from list_capabilities; never invent a frame.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "observations"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

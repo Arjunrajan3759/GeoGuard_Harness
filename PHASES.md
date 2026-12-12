@@ -59,3 +59,9 @@ Build descriptive tool/field schemas with discovery-localize-move guidance, obje
 
 ## Phase 15 - Portability and release engineering
 Build embedded DEMO ONLY defaults, standalone demo/serve/scripted eval, version/build metadata, config validation and schema export; six pure-Go release targets; reusable gated tag releases, archive checksums/local SBOMs, native smoke, non-root scratch container and install/release documentation. No tag, release or image publication is performed during implementation. Gate: Phase 15 in TESTS.md plus all earlier gates and make check on Windows/Linux.
+
+## Phase 16 - MCP stdio server
+Build internal/mcp and geoguard mcp: bounded newline JSON-RPC, version negotiation, tools-only discovery/calls, dual structured/text dispatcher results, annotations, processing deadlines and idle/in-flight shutdown. No kernel changes, admin operations, SDKs or new dependencies. Gate: method/error tables, full scripted session, exact MCP/stdio/in-process parity, no commands on failures, framing/idle/in-flight tests, FuzzMCPLine and three-OS binary smoke; all earlier checks remain required.
+
+## Phase 17 - Provider adapters and guidance
+Build deterministic provider schema exports from existing definitions, filtered exports with deliberate golden files, stdlib in-process Chat Completions/Messages examples, bounded conversations and fake-server correction/cap/credential tests. Document MCP clients and hosted/local providers, prompts, audit debugging and limitations honestly. Gate: Phase 17 TESTS.md, examples build, unchanged coverage thresholds, Windows/Linux make check and actionlint. No real API/client claims without actual runs; no commit/push/tag during this implementation.

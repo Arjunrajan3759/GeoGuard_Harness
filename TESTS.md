@@ -179,3 +179,24 @@ Table tests require unknown fields to name the offending field and allowed tool/
 | Native/container smoke | Built version/demo/stdio/schema pass on Ubuntu/Windows/macOS; scratch non-root image version/demo/stdio/schema pass on Ubuntu, no image push |
 | Packaging/docs | ZIP Windows/tar.gz others contain binary/license/readme/demo config; SHA256 and SPDX SBOMs; install/release commands, localhost Docker binding and immutable-tag withdrawal policy |
 No gate/tolerance is weakened. Unavailable local runtimes must be disclosed; hosted execution is not claimed without a run.
+
+## Phase 16 - MCP server
+| Test | Pass criterion |
+|---|---|
+| Protocol | initialize/initialized/ping/tools/list/tools/call; -32700 parse, -32600 object/batch/size, -32601 method, -32602 params; no notification responses |
+| Negotiation | Every supported version echoed, unknown version gets newest; tools-only capability and existing build version |
+| Exposure | Exactly three semantic tools, shared descriptions/schemas, titles and computation annotations; all other names fail |
+| Results | Single JSON text block equals structuredContent; status error/rejected sets isError and never includes backend_command |
+| Session/parity | Scripted initialize -> initialized -> list -> three calls -> ping -> EOF; same result bytes as serve-stdio/in-process |
+| Operation | LF/CRLF, full 64 KiB boundary, oversized structured failure, malformed-line recovery, clean EOF, active idle reader cancellation and completed/audited in-flight call |
+| Hardening | FuzzMCPLine has no panic/garbage/command on failure; race clean; binary-smoke on Ubuntu/Windows/macOS runs tools/smoke.py MCP round trip with Bash |
+
+## Phase 17 - Provider adapters and examples
+| Test | Pass criterion |
+|---|---|
+| Schemas | json-schema default unchanged; openai/openai-responses/anthropic/mcp deterministic LF exports match testdata/schemas goldens; --tool filters and unknown formats/names fail |
+| Contract | All formats derive existing definitions; no strict-mode semantic rewrite or new optional/null rules |
+| Examples | go build ./examples/... in CI; standard library only, no eval imports/SDKs/subprocess; configurable model/base/key |
+| Fake providers | Each example exercises round trip, rejection/correction, turn/token caps, malformed/HTTP errors and credential absence; only dispatcher output may supply commands |
+| Documentation | MCP/provider/model-guide, PowerShell/Bash recipes, tested-vs-documented status, unchanged safety/calibration/synthetic-only limitations |
+| Verification | go build ./..., Windows/Linux make check with race and unchanged 90%/95% coverage, actionlint; disclose unavailable hosted/macOS/real-client/provider checks |

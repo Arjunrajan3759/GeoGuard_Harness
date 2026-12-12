@@ -38,6 +38,7 @@ jobs:
       - run: go run ./cmd/geoguard schemas
       - run: go run ./cmd/geoguard eval --tasks 50 --seed 0 --out "$RUNNER_TEMP/geoguard-eval"
       - run: go build ./...
+      - run: go build ./examples/...
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -153,3 +154,5 @@ jobs:
           distribution: goreleaser
           version: '~> v2'
           args: release --snapshot --clean
+        env:
+          GORELEASER_CURRENT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
