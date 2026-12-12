@@ -29,31 +29,53 @@ func main() {
 	}
 }
 func run(ctx context.Context, args []string, input io.Reader, output, diagnostics io.Writer) (err error) {
+	defer func() {
+		if errors.Is(err, flag.ErrHelp) {
+			err = nil
+		}
+	}()
+	if len(args) == 1 && (isHelp(args[0]) || args[0] == "help") {
+		_, err = io.WriteString(output, topUsage)
+		return err
+	}
 	if len(args) > 0 {
 		switch args[0] {
 		case "version", "--version":
+			if len(args) == 2 && isHelp(args[1]) {
+				_, err = io.WriteString(output, "Usage: geoguard version\nPrint build version and platform.\n")
+				return err
+			}
 			if len(args) != 1 {
 				return fmt.Errorf("version accepts no arguments")
 			}
 			_, err := io.WriteString(output, buildVersion())
 			return err
 		case "config":
+			if len(args) == 2 && isHelp(args[1]) {
+				args = []string{"config", "validate", args[1]}
+			}
 			return validateConfig(ctx, args[1:], output, diagnostics)
 		case "schema":
+			if len(args) == 2 && isHelp(args[1]) {
+				args = []string{"schema", "export", args[1]}
+			}
 			if len(args) < 2 || args[1] != "export" {
 				return fmt.Errorf("try geoguard schema export")
 			}
-			return runSchemas(ctx, args[2:], output)
+			return runSchemaExport(ctx, args[2:], output, diagnostics)
 		case "demo":
 			return runDemo(ctx, args[1:], output, diagnostics)
 		case "schemas":
-			return runSchemas(ctx, args[1:], output)
+			return runSchemaExport(ctx, args[1:], output, diagnostics)
 		}
 	}
 	if len(args) > 0 && args[0] == "eval" {
 		return runEval(ctx, args[1:], output, diagnostics)
 	}
 	if len(args) == 0 || (args[0] != "serve" && args[0] != "mcp") {
+		if _, err := io.WriteString(diagnostics, topUsage); err != nil {
+			return err
+		}
 		return fmt.Errorf("expected version, demo, schema export, config validate, eval, serve or mcp; try geoguard demo")
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
@@ -65,7 +87,7 @@ func run(ctx context.Context, args []string, input io.Reader, output, diagnostic
 	}
 	auditPath := flags.String("audit", "", "optional audit JSONL path; default stderr")
 	timeout := flags.Duration("timeout", 2*time.Second, "per-request processing timeout")
-	if err := flags.Parse(args[1:]); err != nil {
+	if err := parseCLIFlags(flags, args[1:], output, diagnostics); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 || *timeout <= 0 {

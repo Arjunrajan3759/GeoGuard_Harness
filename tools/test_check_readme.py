@@ -64,6 +64,20 @@ class ReadmeChecks(unittest.TestCase):
                                'A safety system outside the warning.\n', encoding="utf-8")
         self.assertTrue(self.checks.check(self.root))
 
+    def test_contributing_links_are_checked(self):
+        contributing = self.root / "CONTRIBUTING.md"
+        contributing.write_text('# Contributing\n[Missing](docs/missing.md)', encoding="utf-8")
+        self.assertTrue(self.checks.check(self.root))
+        contributing.write_text('# Contributing\n[Home](README.md#project)', encoding="utf-8")
+        self.assertEqual(self.checks.check(self.root), [])
+
+    def test_readme_emphasis_is_reserved(self):
+        for text in ['**Unrelated emphasis**', '<strong>Unrelated emphasis</strong>']:
+            self.assertTrue(self.checks.claim_errors(text))
+        self.assertEqual(self.checks.claim_errors(
+            '**Failed or rejected tool calls never carry a robot command.**\n'
+            '> [!WARNING]\n> **Not a safety system.**'), [])
+
 
 if __name__ == "__main__":
     unittest.main()

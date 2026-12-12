@@ -62,3 +62,9 @@ make release-check
 ```
 
 Developers still need a C compiler for Go's race detector; distribution binaries are built with CGO_ENABLED=0. Checksums are not signatures, macOS binaries are not notarized, and neither Windows Authenticode signing nor an installer is provided. Retain platform security policy rather than globally disabling it.
+
+## Command help
+
+`geoguard help`, `geoguard --help` and `geoguard -h` list all seven subcommands and exit successfully. Each command accepts `-h` or `--help`; help goes to stdout. Unknown commands fail with usage on stderr. For nested commands, use `geoguard config validate --help` or `geoguard schema export --help` (the parent command's help also displays the nested command's flags).
+
+Schema export help lists `--format` (`json-schema`, `openai`, `openai-responses`, `anthropic`, `mcp`) and the optional `--tool` filter. The default remains `json-schema`; there is no `--strict` flag. See [provider schema formats](PROVIDERS.md) and [developer setup](../CONTRIBUTING.md).

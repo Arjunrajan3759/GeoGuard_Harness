@@ -28,7 +28,7 @@ func runEval(ctx context.Context, args []string, output, diagnostics io.Writer) 
 	tokens := flags.Int64("max-tokens", 100000, "shared conservative token reservation cap")
 	cost := flags.Float64("max-cost-usd", 1, "shared conservative USD reservation cap")
 	outputTokens := flags.Int("max-output-tokens", 512, "maximum requested output tokens per turn")
-	if err := flags.Parse(args); err != nil {
+	if err := parseCLIFlags(flags, args, output, diagnostics); err != nil {
 		return err
 	}
 	if (*tasks < 50 && *replay == "") || *prefix == "" || flags.NArg() != 0 || (*arm != "scripted" && *arm != "llm") {

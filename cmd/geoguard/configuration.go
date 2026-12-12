@@ -34,7 +34,7 @@ func validateConfig(ctx context.Context, args []string, output, diagnostics io.W
 	flags := flag.NewFlagSet("config validate", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	path := flags.String("config", "", "required calibration YAML file")
-	if err := flags.Parse(args[1:]); err != nil {
+	if err := parseCLIFlags(flags, args[1:], output, diagnostics); err != nil {
 		return err
 	}
 	if *path == "" || flags.NArg() != 0 {

@@ -150,6 +150,10 @@ def claim_errors(text):
         elif not line.lstrip().startswith(">"):
             warning = False
         lower = line.lower()
+        guarantee = "**Failed or rejected tool calls never carry a robot command.**"
+        emphasis = line.replace(guarantee, "")
+        if not warning and ("**" in emphasis or re.search(r"<strong\b", emphasis, re.IGNORECASE)):
+            errors.append(f"README.md:{number}: bold is reserved for the warning and failed-call guarantee")
         if "production-ready" in lower or re.search(r"\bguaranteed\b", lower):
             errors.append(f"README.md:{number}: forbidden claim")
         if "safety system" in lower and not (limitations or warning):
@@ -165,7 +169,10 @@ def check(root):
         return errors + ["README.md: missing file"]
     errors.extend(claim_errors(readme.read_text(encoding="utf-8")))
     anchors = {}
-    for source in [readme, *sorted((root / "docs").glob("*.md"))]:
+    contributing = root / "CONTRIBUTING.md"
+    sources = [readme, *([contributing] if contributing.is_file() else []),
+               *sorted((root / "docs").glob("*.md"))]
+    for source in sources:
         for target in link_targets(source.read_text(encoding="utf-8")):
             try:
                 url = urlsplit(html.unescape(target))

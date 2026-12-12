@@ -19,7 +19,7 @@ func runDemo(ctx context.Context, args []string, output, diagnostics io.Writer) 
 	flags := flag.NewFlagSet("demo", flag.ContinueOnError)
 	flags.SetOutput(diagnostics)
 	path := flags.String("config", "", "calibration YAML override; observations remain DEMO ONLY")
-	if err := flags.Parse(args); err != nil {
+	if err := parseCLIFlags(flags, args, output, diagnostics); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 {
@@ -92,6 +92,10 @@ type FunctionSpec struct {
 }
 
 func runSchemas(ctx context.Context, args []string, output io.Writer) error {
+	return runSchemaExport(ctx, args, output, io.Discard)
+}
+
+func runSchemaExport(ctx context.Context, args []string, output, diagnostics io.Writer) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -99,7 +103,7 @@ func runSchemas(ctx context.Context, args []string, output io.Writer) error {
 	flags.SetOutput(io.Discard)
 	format := flags.String("format", "json-schema", "json-schema, openai, openai-responses, anthropic or mcp")
 	filter := flags.String("tool", "", "optional semantic tool name")
-	if err := flags.Parse(args); err != nil {
+	if err := parseCLIFlags(flags, args, output, diagnostics); err != nil {
 		return err
 	}
 	if flags.NArg() != 0 {
